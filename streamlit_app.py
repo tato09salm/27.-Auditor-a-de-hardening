@@ -52,130 +52,273 @@ st.set_page_config(
     },
 )
 
-st.markdown(
-    """
-    <style>
-    :root {
-      --navy: #0b1220;
-      --ink: #172033;
-      --cyan: #06b6d4;
-      --teal: #0e7490;
-      --slate: #64748b;
-      --line: #dce3ed;
-      --surface: #f7f9fc;
-    }
-    [data-testid="stAppViewContainer"] {
-      background:
-        radial-gradient(circle at 95% 0%, rgba(6,182,212,.075), transparent 30rem),
-        radial-gradient(circle at 0% 100%, rgba(37,99,235,.045), transparent 34rem),
-        #f7f9fc;
-    }
-    [data-testid="stHeader"] { background: transparent; }
-    .block-container { max-width: 1480px; padding-top: 2.1rem; padding-bottom: 3rem; }
-    h1, h2, h3, h4 { color: var(--navy); letter-spacing: -0.02em; }
-    .hero {
-      position: relative;
-      overflow: hidden;
-      border-radius: 22px;
-      padding: 28px 30px 26px 30px;
-      background:
-        radial-gradient(circle at 92% 18%, rgba(6,182,212,.25), transparent 36%),
-        linear-gradient(135deg, #07101e 0%, #0b1a2f 65%, #10233c 100%);
-      color: white;
-      border: 1px solid rgba(255,255,255,.08);
-      box-shadow: 0 24px 55px -30px rgba(2,6,23,.62);
-      margin-bottom: 18px;
-    }
-    .hero .kicker {
-      color: #67e8f9;
-      font-size: 10px;
-      font-weight: 800;
-      letter-spacing: .18em;
-      text-transform: uppercase;
-    }
-    .hero h1 {
-      color: white;
-      font-size: 34px;
-      line-height: 1.1;
-      margin: 9px 0 8px 0;
-      font-weight: 800;
-    }
-    .hero p { color: #b8c6d9; max-width: 860px; font-size: 14px; line-height: 1.65; margin: 0; }
-    .hero .pill {
-      display: inline-flex;
-      margin-top: 16px;
-      gap: 8px;
-      padding: 6px 11px;
-      border-radius: 999px;
-      border: 1px solid rgba(103,232,249,.25);
-      background: rgba(6,182,212,.10);
-      color: #a5f3fc;
-      font-size: 10px;
-      font-weight: 700;
-      letter-spacing: .04em;
-    }
-    .asset-label {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      color: var(--teal);
-      font-size: 10px;
-      font-weight: 800;
-      letter-spacing: .16em;
-      text-transform: uppercase;
-      margin-bottom: 3px;
-    }
-    .asset-title { font-size: 21px; font-weight: 800; color: var(--navy); line-height: 1.22; margin: 0 0 4px 0; }
-    .asset-sub { color: var(--slate); font-size: 12px; line-height: 1.6; margin-bottom: 12px; }
-    .meta-label { color: #0e7490; font-size: 9px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; }
-    .meta-text { color: #334155; font-size: 12px; line-height: 1.65; }
-    .note-box {
-      background: #f8fafc;
-      border-left: 3px solid #06b6d4;
-      border-radius: 0 10px 10px 0;
-      padding: 9px 12px;
-      color: #64748b;
-      font-size: 10.5px;
-      line-height: 1.55;
-      margin-top: 7px;
-    }
-    .provenance {
-      border-radius: 14px;
-      padding: 13px 15px;
-      font-size: 12px;
-      line-height: 1.6;
-      margin: 8px 0 14px 0;
-    }
-    .provenance.synthetic { background: #fffbeb; border: 1px solid #fde68a; color: #78350f; }
-    .provenance.live { background: #ecfdf5; border: 1px solid #a7f3d0; color: #065f46; }
-    .metric-card {
-      background: white;
-      border: 1px solid var(--line);
-      border-radius: 14px;
-      padding: 12px 14px;
-      height: 100%;
-    }
-    .metric-card .k { color: #64748b; font-size: 9px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
-    .metric-card .v { color: var(--navy); font-size: 23px; font-weight: 800; margin-top: 3px; }
-    .metric-card .d { color: #94a3b8; font-size: 10px; margin-top: 2px; }
-    [data-testid="stSidebar"] { background: #0b1220; }
-    [data-testid="stSidebar"] * { color: #e2e8f0; }
-    [data-testid="stSidebar"] .stRadio label, [data-testid="stSidebar"] .stSelectbox label { color: #cbd5e1 !important; }
-    [data-testid="stSidebar"] hr { border-color: rgba(255,255,255,.10); }
-    [data-testid="stSidebar"] [data-testid="stMarkdownContainer"] p { color: #cbd5e1; }
-    [data-testid="stSidebar"] [data-testid="stCaptionContainer"] { color: #94a3b8; }
-    .stDownloadButton button, .stButton button {
-      border-radius: 9px !important;
-      font-weight: 700 !important;
-      font-size: 11px !important;
-    }
-    .stTabs [data-baseweb="tab"] { font-weight: 700; font-size: 12px; }
-    .stTabs [aria-selected="true"] { color: #0e7490 !important; }
-    details { background: #f8fafc; border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; }
-    </style>
-    """,
-    unsafe_allow_html=True,
-)
+def apply_theme_styles(is_dark: bool) -> None:
+    if is_dark:
+        st.markdown(
+            """
+            <style>
+            :root {
+              color-scheme: dark;
+              --navy: #f1f5f9;
+              --ink: #e2e8f0;
+              --cyan: #22d3ee;
+              --teal: #38bdf8;
+              --slate: #94a3b8;
+              --line: #1e293b;
+              --surface: #070d18;
+            }
+            [data-testid="stAppViewContainer"] {
+              background:
+                radial-gradient(circle at 95% 0%, rgba(6,182,212,.12), transparent 32rem),
+                radial-gradient(circle at 0% 100%, rgba(37,99,235,.09), transparent 36rem),
+                #070d18 !important;
+              color: #e2e8f0 !important;
+            }
+            [data-testid="stHeader"] { background: transparent; }
+            .block-container { max-width: 1480px; padding-top: 2.1rem; padding-bottom: 3rem; }
+            h1, h2, h3, h4, .stMarkdown, .stMarkdown p, .stMarkdown li { color: var(--ink) !important; letter-spacing: -0.02em; }
+            [data-testid="stCaptionContainer"] { color: #94a3b8 !important; }
+            .hero {
+              position: relative;
+              overflow: hidden;
+              border-radius: 22px;
+              padding: 28px 30px 26px 30px;
+              background:
+                radial-gradient(circle at 92% 18%, rgba(6,182,212,.28), transparent 36%),
+                linear-gradient(135deg, #0b1526 0%, #10203a 65%, #162c4d 100%);
+              color: white;
+              border: 1px solid rgba(103,232,249,.16);
+              box-shadow: 0 24px 55px -30px rgba(0,0,0,.85);
+              margin-bottom: 18px;
+            }
+            .hero .kicker {
+              color: #67e8f9;
+              font-size: 10px;
+              font-weight: 800;
+              letter-spacing: .18em;
+              text-transform: uppercase;
+            }
+            .hero h1 {
+              color: white !important;
+              font-size: 34px;
+              line-height: 1.1;
+              margin: 9px 0 8px 0;
+              font-weight: 800;
+            }
+            .hero p { color: #cbd5e1 !important; max-width: 860px; font-size: 14px; line-height: 1.65; margin: 0; }
+            .hero .pill {
+              display: inline-flex;
+              margin-top: 16px;
+              gap: 8px;
+              padding: 6px 11px;
+              border-radius: 999px;
+              border: 1px solid rgba(103,232,249,.28);
+              background: rgba(6,182,212,.14);
+              color: #a5f3fc;
+              font-size: 10px;
+              font-weight: 700;
+              letter-spacing: .04em;
+            }
+            .asset-label {
+              display: inline-flex;
+              align-items: center;
+              gap: 6px;
+              color: var(--teal);
+              font-size: 10px;
+              font-weight: 800;
+              letter-spacing: .16em;
+              text-transform: uppercase;
+              margin-bottom: 3px;
+            }
+            .asset-title { font-size: 21px; font-weight: 800; color: #f8fafc; line-height: 1.22; margin: 0 0 4px 0; }
+            .asset-sub { color: var(--slate); font-size: 12px; line-height: 1.6; margin-bottom: 12px; }
+            .meta-label { color: #38bdf8; font-size: 9px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; }
+            .meta-text { color: #cbd5e1; font-size: 12px; line-height: 1.65; }
+            .note-box {
+              background: #0f172a;
+              border-left: 3px solid #22d3ee;
+              border-radius: 0 10px 10px 0;
+              padding: 9px 12px;
+              color: #94a3b8;
+              font-size: 10.5px;
+              line-height: 1.55;
+              margin-top: 7px;
+            }
+            .provenance {
+              border-radius: 14px;
+              padding: 13px 15px;
+              font-size: 12px;
+              line-height: 1.6;
+              margin: 8px 0 14px 0;
+            }
+            .provenance.synthetic { background: rgba(120, 53, 15, 0.28); border: 1px solid rgba(251, 191, 36, 0.35); color: #fde68a; }
+            .provenance.live { background: rgba(6, 78, 59, 0.32); border: 1px solid rgba(52, 211, 153, 0.35); color: #a7f3d0; }
+            .metric-card {
+              background: #0b1220;
+              border: 1px solid var(--line);
+              border-radius: 14px;
+              padding: 12px 14px;
+              height: 100%;
+            }
+            .metric-card .k { color: #94a3b8; font-size: 9px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
+            .metric-card .v { color: #f8fafc; font-size: 23px; font-weight: 800; margin-top: 3px; }
+            .metric-card .d { color: #64748b; font-size: 10px; margin-top: 2px; }
+            [data-testid="stVerticalBlockBorderWrapper"] {
+              background: #0b1220 !important;
+              border-color: #1e293b !important;
+            }
+            [data-testid="stSidebar"] { background: #060d19; border-right: 1px solid #1e293b; }
+            [data-testid="stSidebar"] * { color: #e2e8f0; }
+            [data-testid="stSidebar"] .stRadio label, [data-testid="stSidebar"] .stSelectbox label { color: #cbd5e1 !important; }
+            [data-testid="stSidebar"] hr { border-color: rgba(255,255,255,.10); }
+            [data-testid="stSidebar"] [data-testid="stMarkdownContainer"] p { color: #cbd5e1; }
+            [data-testid="stSidebar"] [data-testid="stCaptionContainer"] { color: #94a3b8; }
+            .stDownloadButton button, .stButton button {
+              border-radius: 9px !important;
+              font-weight: 700 !important;
+              font-size: 11px !important;
+              background-color: #111c30 !important;
+              color: #e2e8f0 !important;
+              border: 1px solid #334155 !important;
+            }
+            .stDownloadButton button[kind="primary"], .stButton button[kind="primary"] {
+              background-color: #06b6d4 !important;
+              color: #060d19 !important;
+              border-color: #06b6d4 !important;
+            }
+            .stTabs [data-baseweb="tab"] { font-weight: 700; font-size: 12px; color: #94a3b8 !important; }
+            .stTabs [aria-selected="true"] { color: #22d3ee !important; }
+            details, [data-testid="stExpander"] { background: #0f172a !important; border: 1px solid var(--line) !important; border-radius: 10px; padding: 8px 12px; }
+            </style>
+            """,
+            unsafe_allow_html=True,
+        )
+    else:
+        st.markdown(
+            """
+            <style>
+            :root {
+              color-scheme: light;
+              --navy: #0b1220;
+              --ink: #172033;
+              --cyan: #06b6d4;
+              --teal: #0e7490;
+              --slate: #64748b;
+              --line: #dce3ed;
+              --surface: #f7f9fc;
+            }
+            [data-testid="stAppViewContainer"] {
+              background:
+                radial-gradient(circle at 95% 0%, rgba(6,182,212,.075), transparent 30rem),
+                radial-gradient(circle at 0% 100%, rgba(37,99,235,.045), transparent 34rem),
+                #f7f9fc;
+            }
+            [data-testid="stHeader"] { background: transparent; }
+            .block-container { max-width: 1480px; padding-top: 2.1rem; padding-bottom: 3rem; }
+            h1, h2, h3, h4 { color: var(--navy); letter-spacing: -0.02em; }
+            .hero {
+              position: relative;
+              overflow: hidden;
+              border-radius: 22px;
+              padding: 28px 30px 26px 30px;
+              background:
+                radial-gradient(circle at 92% 18%, rgba(6,182,212,.25), transparent 36%),
+                linear-gradient(135deg, #07101e 0%, #0b1a2f 65%, #10233c 100%);
+              color: white;
+              border: 1px solid rgba(255,255,255,.08);
+              box-shadow: 0 24px 55px -30px rgba(2,6,23,.62);
+              margin-bottom: 18px;
+            }
+            .hero .kicker {
+              color: #67e8f9;
+              font-size: 10px;
+              font-weight: 800;
+              letter-spacing: .18em;
+              text-transform: uppercase;
+            }
+            .hero h1 {
+              color: white;
+              font-size: 34px;
+              line-height: 1.1;
+              margin: 9px 0 8px 0;
+              font-weight: 800;
+            }
+            .hero p { color: #b8c6d9; max-width: 860px; font-size: 14px; line-height: 1.65; margin: 0; }
+            .hero .pill {
+              display: inline-flex;
+              margin-top: 16px;
+              gap: 8px;
+              padding: 6px 11px;
+              border-radius: 999px;
+              border: 1px solid rgba(103,232,249,.25);
+              background: rgba(6,182,212,.10);
+              color: #a5f3fc;
+              font-size: 10px;
+              font-weight: 700;
+              letter-spacing: .04em;
+            }
+            .asset-label {
+              display: inline-flex;
+              align-items: center;
+              gap: 6px;
+              color: var(--teal);
+              font-size: 10px;
+              font-weight: 800;
+              letter-spacing: .16em;
+              text-transform: uppercase;
+              margin-bottom: 3px;
+            }
+            .asset-title { font-size: 21px; font-weight: 800; color: var(--navy); line-height: 1.22; margin: 0 0 4px 0; }
+            .asset-sub { color: var(--slate); font-size: 12px; line-height: 1.6; margin-bottom: 12px; }
+            .meta-label { color: #0e7490; font-size: 9px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; }
+            .meta-text { color: #334155; font-size: 12px; line-height: 1.65; }
+            .note-box {
+              background: #f8fafc;
+              border-left: 3px solid #06b6d4;
+              border-radius: 0 10px 10px 0;
+              padding: 9px 12px;
+              color: #64748b;
+              font-size: 10.5px;
+              line-height: 1.55;
+              margin-top: 7px;
+            }
+            .provenance {
+              border-radius: 14px;
+              padding: 13px 15px;
+              font-size: 12px;
+              line-height: 1.6;
+              margin: 8px 0 14px 0;
+            }
+            .provenance.synthetic { background: #fffbeb; border: 1px solid #fde68a; color: #78350f; }
+            .provenance.live { background: #ecfdf5; border: 1px solid #a7f3d0; color: #065f46; }
+            .metric-card {
+              background: white;
+              border: 1px solid var(--line);
+              border-radius: 14px;
+              padding: 12px 14px;
+              height: 100%;
+            }
+            .metric-card .k { color: #64748b; font-size: 9px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
+            .metric-card .v { color: var(--navy); font-size: 23px; font-weight: 800; margin-top: 3px; }
+            .metric-card .d { color: #94a3b8; font-size: 10px; margin-top: 2px; }
+            [data-testid="stSidebar"] { background: #ffffff; border-right: 1px solid var(--line); }
+            [data-testid="stSidebar"] * { color: #0f172a; }
+            [data-testid="stSidebar"] .stRadio label, [data-testid="stSidebar"] .stSelectbox label { color: #334155 !important; }
+            [data-testid="stSidebar"] hr { border-color: #e2e8f0; }
+            [data-testid="stSidebar"] [data-testid="stMarkdownContainer"] p { color: #334155; }
+            [data-testid="stSidebar"] [data-testid="stCaptionContainer"] { color: #64748b; }
+            .stDownloadButton button, .stButton button {
+              border-radius: 9px !important;
+              font-weight: 700 !important;
+              font-size: 11px !important;
+            }
+            .stTabs [data-baseweb="tab"] { font-weight: 700; font-size: 12px; }
+            .stTabs [aria-selected="true"] { color: #0e7490 !important; }
+            details { background: #f8fafc; border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; }
+            </style>
+            """,
+            unsafe_allow_html=True,
+        )
 
 
 # ---------------------------------------------------------------------------
@@ -426,34 +569,56 @@ orgs = get_organizations()
 has_live = not orgs.empty
 
 with st.sidebar:
+    lang_mode = st.radio(
+        "🌐 Idioma / Language",
+        ["🇪🇸 Español", "🇺🇸 English"],
+        horizontal=True,
+        key="editorial_lang_mode",
+    )
+    is_en_editorial = lang_mode == "🇺🇸 English"
+    tr = (lambda es, en: en if is_en_editorial else es)
+
+    theme_mode = st.radio(
+        tr("🎨 Fondo de pantalla", "🎨 Background theme"),
+        [tr("☀️ Claro", "☀️ Light"), tr("🌙 Oscuro", "🌙 Dark")],
+        horizontal=True,
+        key="editorial_theme_mode",
+    )
+    is_dark_editorial = theme_mode in ("🌙 Oscuro", "🌙 Dark")
+    apply_theme_styles(is_dark_editorial)
+    title_color = "#ffffff" if is_dark_editorial else "#0b1220"
+    subtitle_color = "#67e8f9" if is_dark_editorial else "#0e7490"
     st.markdown(
-        "<div style='padding: 4px 0 14px 0'><div style='font-size:26px'>🛡️</div>"
-        "<div style='font-size:16px;font-weight:800;letter-spacing:-.02em;color:#fff'>Anexo editorial</div>"
-        "<div style='font-size:10px;color:#67e8f9;font-weight:700;letter-spacing:.14em;margin-top:2px'>CIS HARDENING AUDITOR</div></div>",
+        f"<div style='padding: 6px 0 12px 0'><div style='font-size:26px'>🛡️</div>"
+        f"<div style='font-size:16px;font-weight:800;letter-spacing:-.02em;color:{title_color}'>{tr('Anexo editorial', 'Editorial Annex')}</div>"
+        f"<div style='font-size:10px;color:{subtitle_color};font-weight:700;letter-spacing:.14em;margin-top:2px'>CIS HARDENING AUDITOR</div></div>",
         unsafe_allow_html=True,
     )
     st.divider()
-    source_options = ["Demostración sintética"] + (["PostgreSQL institucional"] if has_live else [])
+    source_options = [tr("Demostración sintética", "Synthetic demo")] + ([tr("PostgreSQL institucional", "Institutional PostgreSQL")] if has_live else [])
     source_label = st.radio(
-        "Fuente de datos",
+        tr("Fuente de datos", "Data source"),
         source_options,
         index=0,
-        help="PostgreSQL solo aparece si hay organizaciones con ejecuciones. El dataset sintético permite probar todo el anexo sin tocar infraestructura.",
+        help=tr(
+            "PostgreSQL solo aparece si hay organizaciones con ejecuciones. El dataset sintético permite probar todo el anexo sin tocar infraestructura.",
+            "PostgreSQL appears only when organizations have audit runs. The synthetic dataset lets you preview the entire annex safely.",
+        ),
     )
-    source_mode = "demo" if source_label.startswith("Demostración") else "live"
+    source_mode = "demo" if source_label in ("Demostración sintética", "Synthetic demo") else "live"
     org_id = None
     if source_mode == "live":
         labels = {row["organization_id"]: f"{row['name']} ({row['slug']})" for _, row in orgs.iterrows()}
-        org_id = st.selectbox("Organización", list(labels), format_func=lambda key: labels[key])
-    if st.button("Actualizar datos", use_container_width=True):
+        org_id = st.selectbox(tr("Organización", "Organization"), list(labels), format_func=lambda key: labels[key])
+    if st.button(tr("Actualizar datos", "Refresh data"), use_container_width=True):
         st.cache_data.clear()
         st.rerun()
-    st.caption("Lectura de PostgreSQL en modo `default_transaction_read_only=on`.")
+    st.caption(tr("Lectura de PostgreSQL en modo `default_transaction_read_only=on`.", "PostgreSQL read-only mode (`default_transaction_read_only=on`)."))
     st.divider()
-    st.markdown("**Qué contiene**")
-    st.caption("6 tablas · 6 figuras · 12 fichas editoriales con título, explicación y descripción.")
-    st.markdown("**Calidad de descarga**")
-    st.caption("Tablas: PDF vectorial, XLSX editable y CSV. Figuras: SVG/PDF vectorial, PNG 600 dpi y CSV de datos.")
+    st.markdown(tr("**Qué contiene**", "**Contents**"))
+    st.caption(tr("6 tablas · 6 figuras · 12 fichas editoriales con título, explicación y descripción.", "6 tables · 6 figures · 12 editorial sheets with title, explanation, and description."))
+    st.markdown(tr("**Calidad de descarga**", "**Export quality**"))
+    st.caption(tr("Tablas: PDF vectorial, XLSX editable y CSV. Figuras: SVG/PDF vectorial, PNG 600 dpi y CSV de datos.", "Tables: Vector PDF, editable XLSX, and CSV. Figures: Vector SVG/PDF, 600 dpi PNG, and CSV data."))
     with st.expander("Cómo usar en el artículo"):
         st.markdown(
             "1. Elija la fuente y verifique la advertencia de procedencia.\n"
@@ -501,14 +666,15 @@ period = dataset.metadata.get("period") or (
 st.markdown(
     f"""
     <div class="hero">
-      <div class="kicker">Anexo editorial · material para artículo</div>
-      <h1>Seis tablas y seis figuras para comunicar la evidencia</h1>
+      <div class="kicker">{tr("Anexo editorial · material para artículo", "Editorial annex · publication assets")}</div>
+      <h1>{tr("Seis tablas y seis figuras para comunicar la evidencia", "Six tables and six figures to communicate the evidence")}</h1>
       <p>
-        Activos editoriales del proyecto <b>{PROJECT}</b>, numerados y autosuficientes.
-        Cada elemento incluye título, explicación, descripción, nota de fuente y descarga
-        en formatos de imprenta. La app no modifica la base de datos.
+        {tr(
+            f"Activos editoriales del proyecto <b>{PROJECT}</b>, numerados y autosuficientes. Cada elemento incluye título, explicación, descripción, nota de fuente y descarga en formatos de imprenta. La app no modifica la base de datos.",
+            f"Self-contained numbered publication assets for <b>{PROJECT}</b>. Each item includes title, explanation, description, source note, and print-ready downloads. The app never modifies the database.",
+        )}
       </p>
-      <div class="pill">6 tablas · 6 figuras · PDF/SVG vectorial · PNG 600 dpi · XLSX/CSV</div>
+      <div class="pill">{tr("6 tablas · 6 figuras · PDF/SVG vectorial · PNG 600 dpi · XLSX/CSV", "6 tables · 6 figures · Vector PDF/SVG · 600 dpi PNG · XLSX/CSV")}</div>
     </div>
     """,
     unsafe_allow_html=True,
@@ -540,12 +706,12 @@ else:
 
 metric_cols = st.columns(6)
 metric_values = [
-    ("Servidores", len(dataset.servers), "unidades de análisis"),
-    ("Ejecuciones", len(dataset.runs), period),
-    ("Controles", len(dataset.controls), "catálogo evaluado"),
-    ("Checks", len(dataset.checks), "observaciones"),
-    ("Hallazgos", len(dataset.findings), f"{active_findings} activos"),
-    ("Score medio", f"{mean_score:.1f}%" if mean_score is not None else "—", "última ejecución"),
+    (tr("Servidores", "Servers"), len(dataset.servers), tr("unidades de análisis", "analysis units")),
+    (tr("Ejecuciones", "Runs"), len(dataset.runs), period),
+    (tr("Controles", "Controls"), len(dataset.controls), tr("catálogo evaluado", "evaluated catalog")),
+    ("Checks", len(dataset.checks), tr("observaciones", "observations")),
+    (tr("Hallazgos", "Findings"), len(dataset.findings), f"{active_findings} {tr('activos', 'active')}"),
+    (tr("Score medio", "Mean score"), f"{mean_score:.1f}%" if mean_score is not None else "—", tr("última ejecución", "latest run")),
 ]
 for column, (key, value, detail) in zip(metric_cols, metric_values, strict=True):
     with column:
@@ -584,7 +750,11 @@ with info_col:
         "manifiesto con checksums y leyendas para el artículo."
     )
 
-tab_tables, tab_figures, tab_legends = st.tabs(["Tablas (6)", "Figuras (6)", "Leyendas y metadatos"])
+tab_tables, tab_figures, tab_legends = st.tabs([
+    tr("Tablas (6)", "Tables (6)"),
+    tr("Figuras (6)", "Figures (6)"),
+    tr("Leyendas y metadatos", "Captions & metadata"),
+])
 
 # ---------------------------------------------------------------------------
 # Tablas

@@ -370,7 +370,7 @@ export function ServerFormModal({
           </div>
         </section>
 
-        <section className="rounded-xl border border-line bg-slate-50/60 p-4">
+        <section className="rounded-xl border border-line bg-slate-50/60 dark:bg-ink-800/50 p-4">
           <p className="mb-3 flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.16em] text-slate-500">
             <Lock className="h-3.5 w-3.5" /> Autorización y alcance
           </p>
@@ -381,10 +381,10 @@ export function ServerFormModal({
             </p>
           ) : (
             <>
-              <label className="flex items-start gap-2.5 text-xs leading-5 text-slate-600">
+              <label className="flex items-start gap-2.5 text-xs leading-5 text-slate-600 dark:text-slate-300">
                 <input
                   type="checkbox"
-                  className="mt-0.5 h-4 w-4 rounded border-slate-300 text-accent-600 focus:ring-accent-500"
+                  className="mt-0.5 h-4 w-4 rounded border-slate-300 dark:border-slate-600 text-accent-600 focus:ring-accent-500"
                   checked={form.authorization_confirmed}
                   onChange={(event) => update("authorization_confirmed", event.target.checked)}
                 />
@@ -396,10 +396,10 @@ export function ServerFormModal({
               {fieldErrors.authorization_confirmed && (
                 <p className="field-error">{fieldErrors.authorization_confirmed}</p>
               )}
-              <label className="mt-3 flex items-start gap-2.5 text-xs leading-5 text-slate-600">
+              <label className="mt-3 flex items-start gap-2.5 text-xs leading-5 text-slate-600 dark:text-slate-300">
                 <input
                   type="checkbox"
-                  className="mt-0.5 h-4 w-4 rounded border-slate-300 text-accent-600 focus:ring-accent-500"
+                  className="mt-0.5 h-4 w-4 rounded border-slate-300 dark:border-slate-600 text-accent-600 focus:ring-accent-500"
                   checked={form.allow_private_target}
                   onChange={(event) => update("allow_private_target", event.target.checked)}
                 />
@@ -411,10 +411,10 @@ export function ServerFormModal({
             </>
           )}
           {editing && (
-            <label className="mt-3 flex items-center gap-2.5 text-xs font-medium text-slate-600">
+            <label className="mt-3 flex items-center gap-2.5 text-xs font-medium text-slate-600 dark:text-slate-300">
               <input
                 type="checkbox"
-                className="h-4 w-4 rounded border-slate-300 text-accent-600 focus:ring-accent-500"
+                className="h-4 w-4 rounded border-slate-300 dark:border-slate-600 text-accent-600 focus:ring-accent-500"
                 checked={form.is_active}
                 onChange={(event) => update("is_active", event.target.checked)}
               />

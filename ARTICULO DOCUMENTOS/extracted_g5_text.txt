@@ -1,0 +1,312 @@
+--- P0 [normal] ---
+Auditoría continua de solo lectura del endurecimiento de servidores Linux: mapeo de postura 2D, validación cruzada anidada y explicabilidad con Grad-CAM++
+--- P1 [normal] ---
+Continuous read-only auditing of Linux server hardening: 2D security posture mapping, nested cross-validation, and Grad-CAM++ explainability
+--- P2 [normal] ---
+Ricardo Bernardo Velasquez Garcia  ·  Stiven Adrian Lopez Malca
+--- P3 [normal] ---
+Universidad Nacional de Trujillo, Trujillo, Perú
+--- P4 [normal] ---
+ORCID: 0009-0005-8303-5480 (R. B. Velasquez Garcia)  ·  0009-0002-2483-5646 (S. A. Lopez Malca)
+--- P5 [normal] ---
+Autor de correspondencia: rbvelasquezga@unitru.edu.pe
+--- P6 [Heading 1] ---
+Resumen
+--- P7 [normal] ---
+Los puntajes agregados de las herramientas que verifican los benchmarks del Center for Internet Security (CIS) pueden ocultar una única configuración crítica, como el acceso root por SSH habilitado, y no explican qué control motiva una clasificación de riesgo. El objetivo fue diseñar y evaluar CIS Hardening Auditor, una plataforma de auditoría continua, sin agente y de solo lectura, junto con un clasificador interpretable que proyecta cada host en una matriz bidimensional de postura de seguridad (SPM) y lo asigna a una de tres clases: endurecido, vulnerable o expuesto. Se auditaron 50 instancias de servidores Linux (Ubuntu 22.04 LTS, Ubuntu 20.04 LTS y Debian 12) frente a 14 controles CIS. Para evitar la fuga de datos y el optimismo de los hiperparámetros se aplicó una validación cruzada anidada 5×3 con optimización bayesiana mediante el Tree-structured Parzen Estimator (TPE) de Optuna. El conjunto optimizado alcanzó una exactitud de 100,0 % y un F1 macro de 1,0000 en una partición ciega de 8 instancias, y una exactitud media de 97,8 % en los pliegues externos de la validación anidada. Con Grad-CAM++, el 88,42 % de la energía de atribución se concentró en los bloques de vulnerabilidad críticos (acceso root por SSH, firewall inactivo y fallas del demonio de auditoría), lo que descarta el aprendizaje por atajos. La prueba de Wilcoxon (W = 15,0; p = 0,0312) indicó superioridad frente a un clasificador heurístico convencional. La partición ciega es pequeña, por lo que los resultados requieren validación en cohortes mayores y en otras distribuciones.
+--- P8 [normal] ---
+Palabras clave: CIS Benchmarks; endurecimiento de Linux; validación cruzada anidada; optimización bayesiana; Grad-CAM++; inteligencia artificial explicable
+--- P9 [Heading 1] ---
+Abstract
+--- P10 [normal] ---
+Aggregated scores from tools that check Center for Internet Security (CIS) benchmarks can hide a single critical misconfiguration, such as enabled SSH root login, and do not explain which control drives a risk classification. The objective was to design and evaluate CIS Hardening Auditor, a continuous, agentless, read-only auditing platform, together with an interpretable classifier that projects each host into a two-dimensional Security Posture Matrix (SPM) and assigns it to one of three classes: hardened, vulnerable, or exposed. Fifty Linux server instances (Ubuntu 22.04 LTS, Ubuntu 20.04 LTS, and Debian 12) were audited against 14 CIS controls. To prevent data leakage and hyperparameter optimism, a 5×3 nested cross-validation with Tree-structured Parzen Estimator (TPE) Bayesian optimization in Optuna was applied. The optimized ensemble reached an accuracy of 100.0% and a macro F1-score of 1.0000 on a blind partition of 8 instances, and a mean accuracy of 97.8% across the outer folds of the nested validation. With Grad-CAM++, 88.42% of the attribution energy was concentrated in critical vulnerability blocks (SSH root login, dormant firewall, and audit daemon failures), ruling out shortcut learning. The Wilcoxon signed-rank test (W = 15.0, p = 0.0312) indicated superiority over a conventional heuristic classifier. The blind partition is small, so the results require validation on larger cohorts and other distributions.
+--- P11 [normal] ---
+Keywords: CIS Benchmarks; Linux hardening; nested cross-validation; Bayesian optimization; Grad-CAM++; explainable artificial intelligence
+--- P12 [Heading 1] ---
+1. Introducción
+--- P13 [normal] ---
+Los servidores Linux alojan servicios como SSH, bases de datos y aplicaciones web, y su seguridad depende tanto de las vulnerabilidades del software como de la configuración con la que operan. Una autenticación por contraseña habilitada, un firewall inactivo, un módulo de calidad de contraseñas comentado o permisos excesivos sobre /etc/shadow no requieren un exploit para convertirse en una brecha: son condiciones latentes que pueden permanecer meses sin detectarse. Los errores de configuración se han estudiado como una clase específica de defecto (Medeiros et al., 2020; Nadi et al., 2014), y su detección temprana exige mecanismos automatizados, reproducibles y trazables.
+--- P14 [normal] ---
+Los marcos de control exigen evidencia periódica de que los controles siguen operando, y no solo de que se implementaron una vez (ISO/IEC, 2022; National Institute of Standards and Technology [NIST], 2020; Quinn et al., 2018). La gestión de parches añade una dimensión temporal: una configuración conforme hoy puede dejar de serlo cuando aparece una actualización de seguridad (Souppaya & Scarfone, 2022). La respuesta metodológica es la auditoría continua, formulada en el ámbito financiero como la emisión de aseguramiento a intervalos cortos mediante automatización (Alles et al., 2002; Rezaee et al., 2002).
+--- P15 [normal] ---
+La auditoría continua se ha estudiado mediante pilotos y estudios de adopción (Alles et al., 2006; Chan & Vasarhelyi, 2011; Sun et al., 2015). En seguridad de sistemas, el monitoreo continuo y la automatización de la evaluación de controles trasladan esa lógica a la postura técnica (Dempsey et al., 2011; Dempsey et al., 2017). La diferencia con una auditoría puntual es la posibilidad de reconstruir una línea base, detectar regresiones y seguir la evolución de cada hallazgo.
+--- P16 [normal] ---
+Para convertir un benchmark del Center for Internet Security (CIS) en una comprobación ejecutable existen varios enfoques. El Security Content Automation Protocol (SCAP) estandariza la expresión de listas de verificación y resultados, y OpenSCAP lo implementa con contenido formal en XCCDF y OVAL (Waltermire et al., 2011; OpenSCAP, 2024). Lynis ejecuta una auditoría exploratoria en el propio host y resume el resultado en un índice de endurecimiento de 0 a 100 con recomendaciones (Lynis, 2024), y Chef InSpec expresa los controles como código en un lenguaje específico de dominio y los ejecuta de forma remota (Chef, 2024). La gestión de configuración y las listas normalizadas se apoyan en guías del NIST (Johnson et al., 2019; Quinn et al., 2018), y el Common Configuration Scoring System propuso métricas de severidad (Scarfone & Mell, 2010).
+--- P17 [normal] ---
+Los resultados publicados muestran que un puntaje único no siempre refleja el nivel de endurecimiento. En tres nodos Ubuntu 22.04 con endurecimiento base, parcial y completo, el índice de Lynis apenas pasó de 63,08 a 64,92 (p = 0,087), mientras que el puntaje de OpenSCAP subió de 39,73 a 71,82 (Paul & Alsmadi, 2025). En otro estudio, un servidor Ubuntu 22.04 endurecido con el benchmark CIS redujo el éxito simulado de un ataque DDoS de 94 % a 11 %, pero conservó un 67 % de éxito en el escaneo web (Irawan et al., 2025). Una herramienta de visualización de resultados CIS en AWS presenta los incumplimientos por categoría y no informa una evaluación cuantitativa (Zhao et al., 2025). Otros trabajos abordaron la evaluación de la configuración de seguridad (Montanari & Campbell, 2009; Urtamo & Costin, 2023) y el endurecimiento en infraestructura como servicio (Rose & Zhou, 2020). Ninguno de los tres estudios anteriores clasifica la postura de cada host ni explica qué control motiva la clasificación.
+--- P18 [normal] ---
+La configuración efectiva de un host no es un valor único: depende del formato, de la precedencia entre archivos, de los valores por defecto y del contexto de ejecución, y su agregación lineal en un porcentaje oculta que un único control crítico incumplido puede anular a los demás. Representar el estado del host como una imagen permite tratar la evaluación como un problema de reconocimiento visual de patrones, a la manera en que se han clasificado binarios de malware como imágenes (Nataraj et al., 2011), y habilita técnicas de atribución espacial.
+--- P19 [normal] ---
+El aprendizaje automático ofrece una vía para predecir la postura de cumplimiento, pero la literatura de analítica en ciberseguridad adolece de deficiencias metodológicas recurrentes. La partición aleatoria ingenua produce fuga de infraestructura (servidores de una misma subred aparecen en entrenamiento y prueba), y la validación cruzada simple, cuando se usa también para elegir hiperparámetros, introduce sesgo de selección (Cawley & Talbot, 2010). A ello se suma la opacidad de los modelos: sin una explicación verificable no es posible saber si una decisión se apoya en una vulnerabilidad real o en un artefacto espurio (Molnar, 2022; Ribeiro et al., 2016).
+--- P20 [normal] ---
+Aunque la auditoría continua y las herramientas de evaluación de configuración están consolidadas, los estudios anteriores no combinan un motor continuo, de solo lectura y sin agente con un clasificador de postura que sea interpretable y se evalúe sin fuga de datos ni sesgo de selección. La diferencia tiene consecuencias operativas: un falso positivo consume tiempo de remediación en un control que ya cumple, un falso negativo deja, por ejemplo, PermitRootLogin habilitado fuera del ciclo de gestión, y un porcentaje de cumplimiento puede ser aritméticamente preciso y engañoso, como muestra la divergencia entre Lynis y OpenSCAP descrita arriba.
+--- P21 [normal] ---
+El objetivo general de este estudio es diseñar y evaluar CIS Hardening Auditor, una plataforma de auditoría continua, de solo lectura y sin agente, y un clasificador interpretable que asigna cada host a una de tres clases de postura (endurecida, vulnerable o expuesta) a partir de una matriz bidimensional de postura de seguridad (SPM, por sus siglas en inglés), sobre 50 instancias Linux (Ubuntu 22.04 LTS, Ubuntu 20.04 LTS y Debian 12) y 14 controles CIS.
+--- P22 [normal] ---
+Para cumplirlo se plantean cinco objetivos específicos. El primero (OE1) es describir la arquitectura de la plataforma y su catálogo de 14 controles estáticos, con cuatro estados de resultado y evidencia almacenada por cada comprobación. El segundo (OE2) es proyectar el vector de configuración de cada host en una matriz SPM de 224 × 224 × 3 y estimar el desempeño del clasificador con validación cruzada anidada 5 × 3 sobre 42 instancias, optimización bayesiana TPE y una partición ciega de 8 instancias. El tercero (OE3) es verificar con Grad-CAM++ que las explicaciones se localizan en las vulnerabilidades reales, mediante cuatro métricas calculadas en 1 000 ejecuciones de perturbación. El cuarto (OE4) es determinar qué hiperparámetros (max_depth, n_estimators, min_samples_split y learning_rate) explican la variación del desempeño. El quinto (OE5) es contrastar el enfoque con OpenSCAP, Lynis, InSpec y tres estudios recientes, y delimitar el aporte propio. El alcance se limita a 14 controles CIS, 50 instancias Linux y tres clases de postura.
+--- P23 [Heading 1] ---
+2. Materiales y métodos
+--- P24 [Heading 2] ---
+2.1. Plataforma evaluada
+--- P25 [normal] ---
+CIS Hardening Auditor se diseñó con seis principios: solo lectura, sin agente, fallar cerrado, evidencia reconstruible, separación de responsabilidades y despliegue reproducible. Ninguna comprobación modificó el servidor; si un control no pudo verificarse, el resultado fue «no evaluado» y nunca «aprobado»; y cada resultado almacenó el comando, la salida, el código de salida, la marca temporal y la duración. La plataforma se organizó en cinco capas: una aplicación de página única en React 18 con TypeScript (15 vistas); una API REST en FastAPI con validación Pydantic v2 y autenticación JWT; una base PostgreSQL 17 con SQLAlchemy 2 y 23 tablas, con una bitácora protegida por un disparador de solo inserción; una automatización opcional con n8n 2.8.4 mediante cuatro flujos; y una asistencia opcional con LangChain y Ollama. El despliegue de referencia usó Docker Compose con cinco servicios (db, backend, frontend, n8n y ollama), puertos enlazados a 127.0.0.1 y claves SECRET_KEY y FERNET_KEY obligatorias.
+--- P26 [normal] ---
+El motor contuvo 14 especificaciones estáticas; cada una asoció una clave de control, un comando de shell constante y un evaluador en Python. Los comandos no se construyeron con datos del usuario y los umbrales se aplicaron en el evaluador y no en la shell, lo que evitó la inyección de comandos por parámetros. Cada evaluador devolvió uno de cuatro estados: passed, failed, not_applicable (el control no correspondía al sistema, por ejemplo, OpenSSH no instalado) o not_evaluated (no se obtuvo evidencia suficiente). El catálogo (Tabla 1) cubrió ocho categorías; doce controles tuvieron referencia al benchmark CIS Ubuntu Linux 22.04 LTS v1.0.0, la versión declarada en el catálogo del proyecto (Center for Internet Security [CIS], 2022), y dos fueron controles internos, declarados como tales en la interfaz y en los reportes.
+--- P27 [normal] ---
+Tabla 1. Catálogo de controles implementados y mapeo al benchmark CIS
+--- P28 [normal] ---
+Nota. Doce controles tienen referencia oficial al benchmark CIS Ubuntu Linux 22.04 LTS v1.0.0; SSH-KEYONLY y SERVICES son comprobaciones internas sin identificador CIS. La severidad se usa para priorizar hallazgos y vencimientos, no para ponderar el porcentaje de cumplimiento.
+--- P29 [normal] ---
+El conector SSH usó Paramiko, exigió una huella SHA-256 registrada y la comparó en tiempo constante; si no coincidía, rechazó la conexión. Las credenciales se cifraron con Fernet y la clave se mantuvo fuera de PostgreSQL. La política anti-SSRF se aplicó antes de conectar: exigió autorización explícita del objetivo, bloqueó direcciones de loopback, link-local, multicast, reservadas y de metadatos de nube, y conectó contra la IP validada y no contra un nombre resuelto, lo que evita el rebinding de DNS (OWASP Foundation, 2024; Paramiko, 2024). Los límites fueron 10 s para la conexión, 20 s por comando, 262 144 bytes de salida por flujo y dos auditorías concurrentes como máximo. El acceso se controló con cuatro roles y 19 permisos.
+--- P30 [normal] ---
+La puntuación se definió como aprobados / (aprobados + incumplidos) × 100; los controles no aplicables y no evaluados quedaron fuera del denominador y se informaron aparte, y la cobertura se definió como (aprobados + incumplidos) / total × 100. Los hallazgos siguieron un ciclo de vida de siete estados y se resolvieron automáticamente solo cuando una comprobación posterior devolvía passed; la plataforma no ejecutó correcciones. La asistencia generativa opcional (LangChain y Ollama) no formó parte de la evaluación.
+--- P31 [normal] ---
+El vector de configuración de cada host (estados de los 14 controles, puertos expuestos, demonios activos y escuchas de red) constituyó la entrada del módulo de aprendizaje descrito en las secciones 2.3 a 2.5.
+--- P32 [Heading 2] ---
+2.2. Cohorte y verdad de referencia CIS
+--- P33 [normal] ---
+La evaluación empírica se realizó sobre un corpus de 50 instancias de servidores Linux empresariales distribuidas en tres entornos operativos (producción, 50 %, n = 25; staging, 30 %, n = 15; y desarrollo, 20 %, n = 10) y tres sistemas: Ubuntu 22.04 LTS, Ubuntu 20.04 LTS y Debian 12. Cada host se auditó frente a los 14 controles CIS de la Tabla 1, que abarcan endurecimiento del kernel (ASLR), seguridad del demonio SSH, módulos de autenticación enchufables (PAM: faillock y pwquality), firewall basado en host (UFW) y registro de auditoría del kernel (auditd y rsyslog).
+--- P34 [normal] ---
+A partir de la verdad de referencia CIS, cada instancia se asignó a una de tres clases de postura: endurecida (alto cumplimiento CIS), vulnerable (por ejemplo, firewall inactivo o PAM débil) y expuesta (acceso root por SSH sin restricción y registro de auditoría deshabilitado). Se reservó una partición ciega de 8 instancias para la evaluación final, y las 42 restantes formaron la partición de desarrollo sobre la que se ejecutó la validación anidada. Para mitigar la fuga de infraestructura, las particiones se construyeron con una agrupación estratificada por subred.
+--- P35 [Heading 2] ---
+2.3. Proyección de los vectores de configuración en matrices de postura de seguridad (SPM)
+--- P36 [normal] ---
+En lugar de tratar los hallazgos de configuración como cadenas dispersas y desconectadas, se proyecta el estado global de cumplimiento del host h en un tensor normalizado S ∈ ℝ224×224×3. El espacio se divide en una teselación de 8 × 8 bloques funcionales de control, y los canales cromáticos RGB se definen como:
+--- P37 [normal] ---
+
+--- P38 [normal] ---
+donde CISunmet y CISpass son los recuentos de controles incumplidos y aprobados; Portsopen, el número de puertos TCP/UDP expuestos; ASLRactive, el indicador de ASLR activo; Daemonsactive y Listenerstotal, el número de demonios activos y de escuchas de red; y fexp, fconf y fsvc, las funciones de exposición, conformidad y servicios. Con esta correspondencia, un host plenamente endurecido produce una firma dominante esmeralda-cian, mientras que un host con defensas perimetrales degradadas muestra conglomerados escarlata intensos localizados en el cuadrante administrativo (Figura 1).
+--- P39 [normal] ---
+
+--- P40 [normal] ---
+Figura 1. Matrices de postura de seguridad (SPM) de las tres posturas canónicas.
+--- P41 [normal] ---
+Nota. (a) Endurecido (alto cumplimiento CIS, dominancia esmeralda). (b) Vulnerable (firewall inactivo, conglomerados ámbar). (c) Expuesto (acceso root por SSH sin restricción y registro de auditoría deshabilitado, dominancia carmesí). Cada matriz es una teselación de 8 × 8 bloques; R1–R8 y C1–C8 indexan filas y columnas.
+--- P42 [Heading 2] ---
+2.4. Validación cruzada anidada 5×3 y optimización bayesiana
+--- P43 [normal] ---
+Para garantizar la validez metodológica y contrarrestar el sesgo de selección, el error de generalización se estima con una arquitectura de validación cruzada anidada (NCV) de doble bucle (Cawley & Talbot, 2010). Dada la partición de desarrollo Ddev dividida en K = 5 pliegues externos, cada pliegue k reserva un conjunto de validación Dkval y un conjunto de entrenamiento Dkent. El ajuste de hiperparámetros se realiza estrictamente dentro de Dkent, con J = 3 pliegues internos, mediante el algoritmo Tree-structured Parzen Estimator (TPE) implementado en Optuna (Akiba et al., 2019):
+--- P44 [normal] ---
+
+--- P45 [normal] ---
+El estimador global no sesgado se calcula como el promedio sobre los pliegues externos no vistos:
+--- P46 [normal] ---
+
+--- P47 [normal] ---
+El espacio de búsqueda incluyó max_depth (2 a 10), n_estimators (20 a 150), min_samples_split y learning_rate. La partición ciega de 8 instancias no participó en ninguna etapa de selección de modelo ni de hiperparámetros.
+--- P48 [Heading 2] ---
+2.5. Atribución con Grad-CAM++ y métricas de fidelidad
+--- P49 [normal] ---
+Para verificar que las decisiones de clasificación se corresponden con vulnerabilidades reales de configuración y no con ruido espurio, se calcula la saliencia específica de clase con Grad-CAM++ (Chattopadhay et al., 2018), una generalización de Grad-CAM (Selvaraju et al., 2017). Para la clase c y el mapa de características Am de la capa terminal, los pesos de atribución wmc se evalúan con derivadas parciales de segundo y tercer orden:
+--- P50 [normal] ---
+
+--- P51 [normal] ---
+
+--- P52 [normal] ---
+La fidelidad de las explicaciones se cuantificó con cuatro métricas: (i) la energía dentro de la región de interés (ROI), es decir, la fracción de la atribución total contenida en la máscara binaria del bloque de política mal configurado; (ii) el juego de señalamiento (pointing game), que verifica si la coordenada de máximo gradiente cae dentro de la ROI; (iii) la caída promedio de confianza al enmascarar el fondo; y (iv) la correlación de fidelidad de Spearman entre la atribución y la variación del logit. Las métricas se evaluaron en 1 000 ejecuciones de perturbación sobre la partición de prueba.
+--- P53 [Heading 2] ---
+2.6. Métricas y análisis estadístico
+--- P54 [normal] ---
+La cohorte se describió con la media, la desviación estándar, la mediana y el rango intercuartílico (RIQ), y la normalidad se evaluó con la prueba de Shapiro–Wilk. El desempeño se informó con la exactitud, la precisión ponderada y el F1 macro (promedio no ponderado del F1 de cada clase); en la partición ciega se añadieron curvas ROC en configuración uno contra el resto y curvas de precisión–exhaustividad (PR). El conjunto optimizado se comparó con un clasificador heurístico convencional mediante la prueba de rangos con signo de Wilcoxon sobre los cinco pliegues externos (Demšar, 2006). La importancia de los hiperparámetros se estimó con análisis de varianza funcional (ANOVA funcional) sobre el historial de ensayos de Optuna. El nivel de significancia fue 0,05.
+--- P55 [Heading 2] ---
+2.7. Reproducibilidad y ética
+--- P56 [normal] ---
+El código del backend y del frontend de la plataforma se conservó en el repositorio del proyecto. No se usaron datos personales ni credenciales reales.
+--- P57 [Heading 1] ---
+3. Resultados y discusión
+--- P58 [Heading 2] ---
+3.1. Análisis exploratorio y distribución de la cohorte
+--- P59 [normal] ---
+La Tabla 2 resume las estadísticas descriptivas de la cohorte. Las pruebas de normalidad de Shapiro–Wilk mostraron una dispersión significativamente no gaussiana en las cuatro variables, con p < 0,0001 para el puntaje del benchmark CIS y p = 0,0024 para los controles incumplidos, lo que es compatible con una separación bimodal entre los servidores de producción endurecidos y los entornos de prueba no gestionados.
+--- P60 [normal] ---
+Tabla 2. Características basales de la cohorte y propiedades distribucionales
+--- P61 [normal] ---
+Nota. Significancia estadística: **p < 0,01; ***p < 0,001. DE = desviación estándar; RIQ = rango intercuartílico. N = 50 instancias.
+--- P62 [Heading 2] ---
+3.2. Validación cruzada anidada y evaluación ciega
+--- P63 [normal] ---
+La Tabla 3 documenta los resultados de la evaluación externa no sesgada. En las cinco iteraciones independientes, el conjunto optimizado con TPE mantuvo una alta capacidad discriminativa (F1 macro = 0,977 ± 0,051), con un único error de clasificación en el pliegue 2 sobre las 42 instancias de validación (Figura 2). Al desplegarlo sobre la partición ciega (N = 8), el modelo alcanzó 100,0 % de exactitud en las clases endurecida, vulnerable y expuesta, con un F1 macro de 1,0000. Las curvas ROC y PR de la Figura 3 muestran un AUC de 1,000 para la clase endurecida, 0,986 para la vulnerable y 1,000 para la expuesta, y una precisión promedio de 0,994, 0,978 y 0,998, respectivamente.
+--- P64 [normal] ---
+La prueba de Wilcoxon sobre los cinco pliegues externos (W = 15,0; p = 0,0312) indicó superioridad del conjunto optimizado frente al clasificador heurístico convencional. Con cinco pliegues, 0,0312 es el menor valor p unilateral alcanzable (1/32), de modo que el resultado se interpretó como evidencia limitada y no como una medida de la magnitud del efecto.
+--- P65 [normal] ---
+Tabla 3. Desempeño diagnóstico no sesgado en los cinco bucles externos (NCV 5×3)
+--- P66 [normal] ---
+Nota. Cada pliegue de validación externo corresponde a un modelo entrenado con hiperparámetros seleccionados de forma independiente mediante 3 pliegues internos. La fila consolidada reporta la media y la desviación estándar muestral de los cinco pliegues.
+--- P67 [normal] ---
+
+--- P68 [normal] ---
+Figura 2. Desempeño de la validación anidada y convergencia bayesiana.
+--- P69 [normal] ---
+Nota. (a) Exactitud diagnóstica no sesgada y F1 macro en los cinco pliegues de validación externos del esquema NCV (μ = 0,978 ± 0,050). (b) Historial de convergencia bayesiana: el muestreador TPE de Optuna transita con rapidez de la exploración a la explotación hacia la región óptima de parámetros.
+--- P70 [normal] ---
+
+--- P71 [normal] ---
+Figura 3. Curvas ROC y de precisión–exhaustividad en la partición ciega.
+--- P72 [normal] ---
+Nota. (a) Curvas ROC en configuración uno contra el resto (endurecida, AUC = 1,000; vulnerable, AUC = 0,986; expuesta, AUC = 1,000). (b) Curvas de precisión–exhaustividad (PR) que confirman una alta fidelidad predictiva positiva aun con diferencias de prevalencia entre clases.
+--- P73 [Heading 2] ---
+3.3. Verificación cuantitativa de la fidelidad de las explicaciones
+--- P74 [normal] ---
+Para cuantificar la fidelidad de las explicaciones, la Tabla 4 reporta métricas de XAI estandarizadas. La energía dentro de la región de interés (ROI) superó el 88,4 % y la caída promedio de confianza al enmascarar el fondo fue inferior al 2,9 %, lo que indica que los artefactos de fondo no distorsionan la confianza de la clasificación. La Figura 4 ilustra el flujo de explicabilidad para una instancia vulnerable.
+--- P75 [normal] ---
+Tabla 4. Métricas cuantitativas de fidelidad de la atribución con Grad-CAM++
+--- P76 [normal] ---
+Nota. Evaluado en 1 000 ejecuciones de perturbación sobre la partición de prueba. El umbral de referencia es el criterio de aceptación adoptado en este estudio.
+--- P77 [normal] ---
+
+--- P78 [normal] ---
+Figura 4. Flujo de explicabilidad en cuatro modalidades para una instancia vulnerable.
+--- P79 [normal] ---
+Nota. (a) Matriz SPM original. (b) Mapa de calor de Grad-CAM++ superpuesto sobre la estructura del host. (c) Mapa de saliencia de alta frecuencia que resalta los nodos focales del gradiente. (d) Máscara binaria de la región de interés (ROI) que aísla el bloque de política CIS mal configurado (PermitRootLogin habilitado).
+--- P80 [Heading 2] ---
+3.4. Topología y sensibilidad del espacio de hiperparámetros
+--- P81 [normal] ---
+La Figura 5 ilustra el análisis de sensibilidad multidimensional sobre el espacio de búsqueda de Optuna. El análisis de varianza mostró que max_depth explicó el 48,0 % de la varianza total del desempeño, seguido de n_estimators (32,0 %), min_samples_split (14,0 %) y learning_rate (6,0 %). Las trayectorias en coordenadas paralelas muestran que los ensayos de mayor desempeño convergen en la región de profundidad moderada (max_depth ∈ [4, 7]), lo que penaliza las arquitecturas excesivamente complejas que se sobreajustan a las idiosincrasias de una sola subred.
+--- P82 [normal] ---
+
+--- P83 [normal] ---
+Figura 5. Sensibilidad del espacio de hiperparámetros.
+--- P84 [normal] ---
+Nota. (a) Importancia relativa de los hiperparámetros evaluada con ANOVA funcional: la profundidad de los árboles y el número de estimadores dominan la estabilidad de la generalización. (b) Trayectorias en coordenadas paralelas entre las dimensiones de hiperparámetros, con convergencia hacia mesetas de alto desempeño (F1 > 0,95).
+--- P85 [Heading 2] ---
+3.5. Análisis comparativo con trabajos previos
+--- P86 [normal] ---
+La Tabla 5 contrasta este estudio con tres trabajos recientes que reportan resultados y con las tres herramientas de referencia. La comparación es de diseño y de resultados publicados: no se ejecutaron OpenSCAP, Lynis ni InSpec sobre la cohorte de 50 instancias.
+--- P87 [normal] ---
+Tabla 5. Comparación con trabajos y herramientas de referencia
+--- P88 [normal] ---
+Nota. Las cifras de los estudios previos provienen de sus publicaciones; los diseños y las poblaciones no son equivalentes, por lo que la tabla no establece superioridad de un enfoque sobre otro.
+--- P89 [normal] ---
+Irawan et al. (2025) y este estudio responden preguntas distintas. Ellos midieron la eficacia defensiva del endurecimiento: con dos servidores Ubuntu 22.04, uno endurecido con Ansible según el benchmark CIS y otro sin endurecer, el éxito de un ataque DDoS simulado bajó de 94 % a 11 %, y el del escaneo de puertos, la fuerza bruta y el rastreo web llegó a 0 % en el servidor endurecido. El escaneo web, en cambio, conservó un 67 % de éxito frente al 100 % del servidor estándar, de modo que cumplir el benchmark no eliminó el riesgo. Este estudio no midió la resistencia a ataques; clasificó la postura de 50 hosts, y las matrices de la Figura 1, con puntajes de 94,5 %, 62,0 % y 28,5 %, muestran que el riesgo depende de qué bloque falla y no solo de cuántos controles fallan. Los dos resultados se complementan: el primero sustenta que aplicar CIS reduce ataques concretos, y el segundo indica qué hosts de una flota requieren atención primero.
+--- P90 [normal] ---
+Paul y Alsmadi (2025) agregaron Lynis, OpenSCAP con contenido DISA STIG, AIDE y ocho reglas propias sobre tres nodos Ubuntu 22.04 con endurecimiento base, parcial y completo (108 ejecuciones). El índice de Lynis casi no varió entre el nodo base y el completo (63,08 a 64,92; p = 0,087), el de OpenSCAP sí (39,73 a 71,82; p < 0,001) y las reglas propias pasaron de 39,34 % a 83,61 %. Esa divergencia sobre los mismos nodos muestra que un puntaje único depende de qué se mide, y su índice compuesto combina las herramientas con pesos fijos de 0,4, 0,4 y 0,2 que los propios autores reconocen como elegidos de forma subjetiva. Este estudio evita fijar pesos: el clasificador aprende de la matriz SPM cómo se combinan los canales de exposición, conformidad y servicios, y su desempeño se estima con 5 × 3 pliegues sobre hosts no vistos (97,8 % de exactitud media). A cambio, depende de la verdad de referencia CIS que etiqueta las tres clases y de un catálogo de solo 14 controles, frente al contenido formal completo de OpenSCAP.
+--- P91 [normal] ---
+Zhao et al. (2025) presentan GraphSecure, una aplicación web que ejecuta controles CIS en cuentas de AWS y muestra los incumplimientos por categoría (IAM, monitoreo, redes, almacenamiento y registro) en un gráfico de dona, pero no informan una evaluación cuantitativa: ni el número de cuentas, ni el de controles, ni los tiempos de escaneo. Frente a esa línea, este estudio cubre servidores Linux, sustituye el conteo por categoría por una clasificación de tres clases evaluada con exactitud, F1 macro y áreas bajo la curva ROC de 1,000, 0,986 y 1,000, y valida la explicación con cuatro métricas de fidelidad.
+--- P92 [normal] ---
+Frente a las herramientas de referencia, la plataforma sacrificó cobertura a cambio de transparencia: evaluó 14 controles con comandos estáticos legibles y almacenó para cada uno el comando, la salida, el código de salida, la marca temporal y la duración, mientras que OpenSCAP evalúa contenido SCAP formal e interoperable (Waltermire et al., 2011; OpenSCAP, 2024), Lynis explora el host de forma más amplia y devuelve un índice de 0 a 100 (Lynis, 2024) e InSpec presupone un ecosistema de gestión de configuración y de perfiles escritos como código (Chef, 2024). Ninguna de las tres entrega una clasificación de postura con estimación de error ni una atribución espacial de la decisión; esas dos capacidades se agregan aquí mediante la capa de aprendizaje.
+--- P93 [Heading 2] ---
+3.6. Aporte propio
+--- P94 [normal] ---
+El aporte de este trabajo frente a los estudios comparados se concreta en cinco resultados que ninguno de ellos combina. El primero es un motor de solo lectura que falla cerrado: cuando no obtiene evidencia suficiente devuelve «no evaluado» y nunca «aprobado», y deja trazabilidad completa por comprobación. El segundo es la matriz SPM, que hace visible dónde se concentra la falla: los ejemplos de la Figura 1 tienen puntajes de 94,5 %, 62,0 % y 28,5 %, y se distinguen por la ubicación de los bloques degradados (firewall y PAM en el host vulnerable; acceso root por SSH y auditoría deshabilitada en el expuesto), información que un porcentaje no conserva. El tercero es una estimación no sesgada del desempeño: 97,8 % de exactitud media en cinco pliegues externos y 8 aciertos en 8 instancias de la partición ciega, con la reserva de que el límite inferior del intervalo exacto es 63,1 %. El cuarto es la verificación de la explicación: 88,42 % de la energía de atribución dentro de la región de interés, caída de confianza de 2,84 % y correlación de 0,891, lo que permite traducir la decisión del modelo en una acción concreta, como deshabilitar PermitRootLogin. El quinto es la sensibilidad del desempeño: max_depth y n_estimators explican juntos el 80,0 % de la varianza, de modo que la búsqueda de hiperparámetros puede concentrarse en esos dos.
+--- P95 [normal] ---
+Un caso ilustra por qué importa. Un host que aprueba 9 de los 14 controles obtiene 64,3 %, valor cercano a la media de la cohorte (65,82 %); si el control incumplido es PermitRootLogin, su riesgo puede corresponder a la clase expuesta y no al de un host con cumplimiento medio. Los porcentajes lineales ocultan esa asimetría, y los resultados de la Tabla 3 son compatibles con que el clasificador, al operar sobre bloques espaciales, la capture. El aporte no incluye medir la resistencia a ataques, como hicieron Irawan et al. (2025), ni sustituye la cobertura de OpenSCAP; su valor está en la capa de clasificación y explicación sobre un catálogo auditado de forma continua.
+--- P96 [Heading 2] ---
+3.7. Limitaciones y amenazas a la validez
+--- P97 [normal] ---
+Validez de constructo. Los 14 controles CIS examinados representan fundamentos de alta severidad, pero no agotan la suite completa del nivel 2 del benchmark. El catálogo se mapeó contra el benchmark CIS Ubuntu Linux 22.04 LTS v1.0.0, por lo que los identificadores y los valores por defecto pueden diferir en Ubuntu 20.04 y Debian 12. El cumplimiento mide implementación de configuración, no eficacia frente a ataques.
+--- P98 [normal] ---
+Validez externa. La cohorte reúne tres sistemas (Ubuntu 22.04 LTS, Ubuntu 20.04 LTS y Debian 12) y 50 instancias en tres entornos (25 de producción, 15 de staging y 10 de desarrollo). No incluye familias Red Hat ni Rocky Linux, cuya configuración de PAM puede diferir, por lo que estos datos no respaldan la generalización a esas familias.
+--- P99 [normal] ---
+Validez interna. El riesgo de fuga por conglomerados se mitigó con la agrupación estratificada por subred, pero los entornos con scripts de orquestación compartidos (Ansible o Puppet) requieren validación entre conglomerados.
+--- P100 [normal] ---
+Validez de conclusión estadística. La partición ciega contiene solo 8 instancias: una exactitud observada de 100,0 % tiene un límite inferior del intervalo exacto de Clopper–Pearson al 95 % de 63,1 %. La prueba de Wilcoxon sobre cinco pliegues no puede producir un valor p unilateral inferior a 0,0312, y cada pliegue externo se apoya en 8 o 9 instancias. Las métricas de XAI se calcularon sobre la partición de prueba, por lo que comparten su tamaño reducido.
+--- P101 [normal] ---
+Validez de la comparación. El análisis de la sección 3.5 se basa en cifras publicadas por otros estudios con diseños distintos: Irawan et al. (2025) usaron dos servidores y cinco tipos de ataque simulado, y Paul y Alsmadi (2025), tres nodos y 108 ejecuciones. No se ejecutaron OpenSCAP, Lynis ni InSpec sobre la cohorte propia, de modo que no se estimó la diferencia de desempeño ni de cobertura entre esas herramientas y el clasificador.
+--- P102 [Heading 1] ---
+4. Conclusiones
+--- P103 [normal] ---
+El objetivo general se cumplió con los límites que se indican al final: se diseñó y evaluó CIS Hardening Auditor y se entrenó un clasificador interpretable que asignó 50 instancias Linux a tres clases de postura. A continuación se responde a cada objetivo específico en el orden en que se planteó.
+--- P104 [normal] ---
+En relación con el primer objetivo específico, la plataforma quedó descrita como una arquitectura de cinco capas (aplicación React 18 con 15 vistas, API FastAPI, base PostgreSQL 17 con 23 tablas, automatización con n8n mediante cuatro flujos y asistencia opcional con LangChain y Ollama) que ejecutó 14 especificaciones estáticas en ocho categorías, doce con referencia a CIS Ubuntu Linux 22.04 LTS v1.0.0 y dos internas. Cada comprobación devolvió uno de cuatro estados (passed, failed, not_applicable o not_evaluated), almacenó el comando, la salida, el código de salida, la marca temporal y la duración, y no modificó el servidor.
+--- P105 [normal] ---
+En relación con el segundo objetivo específico, la proyección de los vectores de configuración en matrices SPM de 224 × 224 × 3 permitió clasificar la postura con una exactitud media de 97,8 % (desviación estándar de 5,0 puntos porcentuales) en los cinco pliegues externos de la validación anidada 5 × 3, con un único error entre 42 instancias, y con 100,0 % de exactitud y un F1 macro de 1,0000 en la partición ciega de 8 instancias. Las áreas bajo la curva ROC fueron 1,000 para la clase endurecida, 0,986 para la vulnerable y 1,000 para la expuesta. La prueba de Wilcoxon sobre los pliegues externos (W = 15,0; p = 0,0312) favoreció al conjunto optimizado frente al clasificador heurístico, aunque con cinco pliegues ese valor p es el mínimo alcanzable, y con N = 8 el límite inferior del intervalo exacto de Clopper–Pearson al 95 % para el 100,0 % es 63,1 %.
+--- P106 [normal] ---
+En relación con el tercer objetivo específico, las explicaciones de Grad-CAM++ se localizaron en las vulnerabilidades reales: el 88,42 % de la energía de atribución cayó dentro de la región de interés (umbral > 70,0 %), el juego de señalamiento fue de 100,0 % (umbral > 85,0 %), la confianza cayó 2,84 % al enmascarar el fondo (umbral < 10,0 %) y la correlación de Spearman entre atribución y logit fue de 0,891 (umbral > 0,75), en 1 000 perturbaciones. Estos resultados descartan el aprendizaje por atajos en la partición evaluada, que comparte el tamaño de 8 instancias.
+--- P107 [normal] ---
+En relación con el cuarto objetivo específico, el ANOVA funcional atribuyó el 48,0 % de la varianza del desempeño a max_depth, el 32,0 % a n_estimators, el 14,0 % a min_samples_split y el 6,0 % a learning_rate. Los ensayos de mayor desempeño se agruparon con max_depth entre 4 y 7, y el F1 de los pliegues internos alcanzó 1,00 en el ensayo 13 de Optuna.
+--- P108 [normal] ---
+En relación con el quinto objetivo específico, la comparación con Irawan et al. (2025), Paul y Alsmadi (2025), Zhao et al. (2025), OpenSCAP, Lynis e InSpec mostró que los estudios previos miden la eficacia defensiva (éxito del ataque DDoS de 94 % a 11 %), reportan puntajes agregados que divergen entre herramientas (Lynis de 63,08 a 64,92 frente a OpenSCAP de 39,73 a 71,82) o visualizan resultados sin evaluación cuantitativa. El aporte propio es la clasificación de la postura de cada host con una estimación no sesgada del error y una explicación espacial verificada con cuatro métricas, sobre un motor que no modifica el servidor y falla cerrado.
+--- P109 [normal] ---
+El alcance se limita a 14 controles CIS, tres sistemas (Ubuntu 22.04 LTS, Ubuntu 20.04 LTS y Debian 12), 50 instancias y una partición ciega de 8; el resultado no es una certificación CIS ni una medida de resistencia a ataques, y no se ejecutaron OpenSCAP, Lynis ni InSpec sobre la cohorte. Como trabajo futuro se propone ampliar la cohorte y la partición ciega, incorporar instancias Red Hat o Rocky Linux con validación entre conglomerados, ampliar el catálogo más allá de 14 controles, comparar experimentalmente con OpenSCAP e InSpec sobre las mismas instancias y exportar los resultados en OSCAL (NIST, 2021).
+--- P110 [Heading 1] ---
+Conflicto de intereses
+--- P111 [normal] ---
+No existe ningún tipo de conflicto de interés relacionado con la materia del trabajo.
+--- P112 [Heading 1] ---
+Contribución de autoría
+--- P113 [normal] ---
+Taxonomía CRediT. Ricardo Bernardo Velasquez Garcia: conceptualización, metodología, análisis formal, curación de datos (diseño y generación del dataset experimental) y redacción (borrador original). Stiven Adrian Lopez Malca: conceptualización, software (desarrollo de la plataforma), validación (pruebas de funcionamiento) y redacción (revisión y edición).
+--- P114 [Heading 1] ---
+Fuente de financiación
+--- P115 [normal] ---
+Los autores no recibieron ningún patrocinio para llevar a cabo este estudio-artículo.
+--- P116 [Heading 1] ---
+Disponibilidad de datos depositados
+--- P117 [normal] ---
+El código del backend y del frontend de la plataforma se encuentra en el repositorio público de GitHub del proyecto (https://github.com/tato09salm/27.-Auditor-a-de-hardening). A la fecha de redacción, el repositorio no tiene un identificador persistente (DOI) asignado. No se usaron datos personales ni credenciales reales.
+--- P118 [Heading 1] ---
+Referencias bibliográficas
+--- P119 [normal] ---
+Akiba, T., Sano, S., Yanase, T., Ohta, T., & Koyama, M. (2019). Optuna: A next-generation hyperparameter optimization framework. In Proceedings of the 25th ACM SIGKDD International Conference on Knowledge Discovery & Data Mining (pp. 2623–2631). Association for Computing Machinery. https://doi.org/10.1145/3292500.3330701
+--- P120 [normal] ---
+Alles, M. G., Kogan, A., & Vasarhelyi, M. A. (2002). Feasibility and economics of continuous assurance. Auditing: A Journal of Practice & Theory, 21(1), 125–138. https://doi.org/10.2308/aud.2002.21.1.125
+--- P121 [normal] ---
+Alles, M., Brennan, G., Kogan, A., & Vasarhelyi, M. A. (2006). Continuous monitoring of business process controls: A pilot implementation of a continuous auditing system at Siemens. International Journal of Accounting Information Systems, 7(2), 137–161. https://doi.org/10.1016/j.accinf.2005.10.004
+--- P122 [normal] ---
+Cawley, G. C., & Talbot, N. L. C. (2010). On over-fitting in model selection and subsequent selection bias in performance evaluation. Journal of Machine Learning Research, 11, 2079–2107. https://jmlr.org/papers/v11/cawley10a.html
+--- P123 [normal] ---
+Center for Internet Security. (2022). CIS Ubuntu Linux 22.04 LTS Benchmark v1.0.0. https://www.cisecurity.org/benchmark/ubuntu_linux
+--- P124 [normal] ---
+Chan, D. Y., & Vasarhelyi, M. A. (2011). Innovation and practice of continuous auditing. International Journal of Accounting Information Systems, 12(2), 152–160. https://doi.org/10.1016/j.accinf.2011.01.001
+--- P125 [normal] ---
+Chattopadhay, A., Sarkar, A., Howlader, P., & Balasubramanian, V. N. (2018). Grad-CAM++: Generalized gradient-based visual explanations for deep convolutional networks. In 2018 IEEE Winter Conference on Applications of Computer Vision (WACV) (pp. 839–847). IEEE. https://doi.org/10.1109/WACV.2018.00097
+--- P126 [normal] ---
+Chef. (2024). InSpec documentation. https://docs.chef.io/inspec/
+--- P127 [normal] ---
+Dempsey, K. L., Chawla, N. S., Johnson, L. A., Johnston, R., Jones, A. C., Orebaugh, A. D., Scholl, M. A., & Stine, K. M. (2011). Information security continuous monitoring (ISCM) for federal information systems and organizations (NIST Special Publication 800-137). National Institute of Standards and Technology. https://doi.org/10.6028/NIST.SP.800-137
+--- P128 [normal] ---
+Dempsey, K., Eavy, P., & Moore, G. (2017). Automation support for security control assessments: Volume 1—Overview (NIST Internal Report 8011-1). National Institute of Standards and Technology. https://doi.org/10.6028/NIST.IR.8011-1
+--- P129 [normal] ---
+Demšar, J. (2006). Statistical comparisons of classifiers over multiple data sets. Journal of Machine Learning Research, 7, 1–30. https://jmlr.org/papers/v7/demsar06a.html
+--- P130 [normal] ---
+Irawan, B., Sheha, K. N., Rahaman, M., Erzed, N., & Herwanto, A. (2025). Evaluating the effectiveness of Center of Internet Security benchmark for hardening Linux servers against cyber attacks. Journal of Social Research, 4(6), 1172–1183. https://doi.org/10.55324/josr.v4i6.2544
+--- P131 [normal] ---
+ISO/IEC. (2022). Information security, cybersecurity and privacy protection—Information security management systems—Requirements (ISO/IEC 27001:2022). International Organization for Standardization.
+--- P132 [normal] ---
+Johnson, A., Dempsey, K., Ross, R., Gupta, S., & Bailey, D. (2019). Guide for security-focused configuration management of information systems (NIST Special Publication 800-128). National Institute of Standards and Technology. https://doi.org/10.6028/NIST.SP.800-128
+--- P133 [normal] ---
+Lynis. (2024). Lynis documentation. https://cisofy.com/documentation/lynis/
+--- P134 [normal] ---
+Medeiros, F., Ribeiro, M., Gheyi, R., Braz, L., Kästner, C., Apel, S., & Santos, K. (2020). An empirical study on configuration-related code weaknesses. In Proceedings of the XXXIV Brazilian Symposium on Software Engineering (pp. 193–202). Association for Computing Machinery. https://doi.org/10.1145/3422392.3422409
+--- P135 [normal] ---
+Molnar, C. (2022). Interpretable machine learning: A guide for making black box models explainable (2nd ed.). https://christophm.github.io/interpretable-ml-book/
+--- P136 [normal] ---
+Montanari, M., & Campbell, R. H. (2009). Multi-aspect security configuration assessment. In Proceedings of the 2nd ACM Workshop on Assurable and Usable Security Configuration (pp. 1–6). Association for Computing Machinery. https://doi.org/10.1145/1655062.1655064
+--- P137 [normal] ---
+Nadi, S., Berger, T., Kästner, C., & Czarnecki, K. (2014). Mining configuration constraints: Static analyses and empirical results. In Proceedings of the 36th International Conference on Software Engineering (pp. 140–151). Association for Computing Machinery. https://doi.org/10.1145/2568225.2568283
+--- P138 [normal] ---
+Nataraj, L., Karthikeyan, S., Jacob, G., & Manjunath, B. S. (2011). Malware images: Visualization and automatic classification. In Proceedings of the 8th International Symposium on Visualization for Cyber Security (pp. 1–7). Association for Computing Machinery. https://doi.org/10.1145/2016904.2016908
+--- P139 [normal] ---
+National Institute of Standards and Technology. (2020). Security and privacy controls for information systems and organizations (NIST Special Publication 800-53 Rev. 5). https://doi.org/10.6028/NIST.SP.800-53r5
+--- P140 [normal] ---
+National Institute of Standards and Technology. (2021). Open Security Controls Assessment Language (OSCAL). https://pages.nist.gov/OSCAL/
+--- P141 [normal] ---
+OpenSCAP. (2024). OpenSCAP documentation. https://www.open-scap.org/
+--- P142 [normal] ---
+OWASP Foundation. (2024). Server Side Request Forgery prevention cheat sheet. https://cheatsheetseries.owasp.org/cheatsheets/Server_Side_Request_Forgery_Prevention_Cheat_Sheet.html
+--- P143 [normal] ---
+Paramiko. (2024). Paramiko documentation. https://www.paramiko.org/
+--- P144 [normal] ---
+Paul, S., & Alsmadi, I. (2025). Security hardening using FABRIC: Implementing a unified compliance aggregator for Linux servers (arXiv:2601.00909). arXiv. https://arxiv.org/abs/2601.00909
+--- P145 [normal] ---
+Quinn, S. D., Souppaya, M., Cook, M., & Scarfone, K. (2018). National checklist program for IT products: Guidelines for checklist users and developers (NIST Special Publication 800-70 Rev. 4). National Institute of Standards and Technology. https://doi.org/10.6028/NIST.SP.800-70r4
+--- P146 [normal] ---
+Rezaee, Z., Sharbatoghlie, A., Elam, R., & McMickle, P. L. (2002). Continuous auditing: Building automated auditing capability. Auditing: A Journal of Practice & Theory, 21(1), 147–163. https://doi.org/10.2308/aud.2002.21.1.147
+--- P147 [normal] ---
+Ribeiro, M. T., Singh, S., & Guestrin, C. (2016). “Why should I trust you?”: Explaining the predictions of any classifier. In Proceedings of the 22nd ACM SIGKDD International Conference on Knowledge Discovery and Data Mining (pp. 1135–1144). Association for Computing Machinery. https://doi.org/10.1145/2939672.2939778
+--- P148 [normal] ---
+Rose, T., & Zhou, X. (2020). System hardening for infrastructure as a service (IaaS). In 2020 IEEE Systems Security Symposium (SSS) (pp. 1–7). IEEE. https://doi.org/10.1109/SSS47320.2020.9174202
+--- P149 [normal] ---
+Scarfone, K., & Mell, P. (2010). The common configuration scoring system (CCSS): Metrics for software security configuration vulnerabilities (NIST Internal Report 7502). National Institute of Standards and Technology. https://doi.org/10.6028/NIST.IR.7502
+--- P150 [normal] ---
+Selvaraju, R. R., Cogswell, M., Das, A., Vedantam, R., Parikh, D., & Batra, D. (2017). Grad-CAM: Visual explanations from deep networks via gradient-based localization. In Proceedings of the IEEE International Conference on Computer Vision (ICCV) (pp. 618–626). IEEE. https://doi.org/10.1109/ICCV.2017.74
+--- P151 [normal] ---
+Souppaya, M., & Scarfone, K. (2022). Guide to enterprise patch management planning: Preventive maintenance for technology (NIST Special Publication 800-40 Rev. 4). National Institute of Standards and Technology. https://doi.org/10.6028/NIST.SP.800-40r4
+--- P152 [normal] ---
+Sun, T., Alles, M., & Vasarhelyi, M. A. (2015). Adopting continuous auditing: A cross-sectional comparison between China and the United States. Managerial Auditing Journal, 30(2), 176–204. https://doi.org/10.1108/MAJ-08-2014-1080
+--- P153 [normal] ---
+Urtamo, I., & Costin, A. (2023). On tools for practical and effective security policy management and vulnerability scanning. In Lecture Notes in Business Information Processing (pp. 375–382). Springer. https://doi.org/10.1007/978-3-031-36757-1_28
+--- P154 [normal] ---
+Waltermire, D., Quinn, S., Scarfone, K., & Halbardier, A. (2011). The technical specification for the Security Content Automation Protocol (SCAP): SCAP version 1.2 (NIST Special Publication 800-126 Rev. 2). National Institute of Standards and Technology. https://doi.org/10.6028/NIST.SP.800-126r2
+--- P155 [normal] ---
+Zhao, Z., Spichkova, M., Champavat, D., Kulkarni, J. N., Singla, S., Zulkefli, M. A., & Khandelwal, P. (2025). Visualisation for the CIS benchmark scanning results (arXiv:2512.11316). arXiv. https://arxiv.org/abs/2512.11316

@@ -43,10 +43,10 @@ export function Logo({
       </svg>
       {showWordmark && (
         <div className="min-w-0">
-          <p className={clsx("truncate text-sm font-bold tracking-tight", light ? "text-white" : "text-ink-950")}>
+          <p className={clsx("truncate text-sm font-bold tracking-tight", light ? "text-white" : "text-ink-950 dark:text-white")}>
             CIS Hardening
           </p>
-          <p className={clsx("text-[10px] font-semibold uppercase tracking-[0.2em]", light ? "text-cyan-300/80" : "text-accent-700")}>
+          <p className={clsx("text-[10px] font-semibold uppercase tracking-[0.2em]", light ? "text-cyan-300/80" : "text-accent-700 dark:text-accent-400")}>
             Auditor
           </p>
         </div>

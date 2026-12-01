@@ -136,12 +136,12 @@ export function StartAuditModal({ open, onClose }: { open: boolean; onClose: () 
           </select>
         </FormField>
         {selected && (
-          <div className="grid gap-3 rounded-xl border border-line bg-slate-50/70 p-3.5 sm:grid-cols-2">
+          <div className="grid gap-3 rounded-xl border border-line bg-slate-50/70 dark:bg-ink-800/60 p-3.5 sm:grid-cols-2">
             <div className="flex items-start gap-2">
               <ServerIcon className="mt-0.5 h-4 w-4 text-slate-400" />
               <div>
                 <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Objetivo</p>
-                <p className="mt-0.5 text-xs font-semibold text-slate-700">
+                <p className="mt-0.5 text-xs font-semibold text-slate-700 dark:text-slate-200">
                   {selected.ip_address}:{selected.port}
                 </p>
               </div>
@@ -150,7 +150,7 @@ export function StartAuditModal({ open, onClose }: { open: boolean; onClose: () 
               <Radar className="mt-0.5 h-4 w-4 text-slate-400" />
               <div>
                 <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Método</p>
-                <p className="mt-0.5 text-xs font-semibold text-slate-700">
+                <p className="mt-0.5 text-xs font-semibold text-slate-700 dark:text-slate-200">
                   {selected.connection_method === "ssh" ? "SSH de solo lectura" : "Conector simulado"}
                 </p>
               </div>

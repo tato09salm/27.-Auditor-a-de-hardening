@@ -22,6 +22,7 @@ import {
   useState,
 } from "react";
 import { createPortal } from "react-dom";
+import { useLanguage } from "../context/LanguageContext";
 import type { CheckStatus, FindingStatus, RunStatus, Severity } from "../types";
 import {
   findingStatusLabel,
@@ -83,13 +84,13 @@ export function Button({
 type Tone = "neutral" | "success" | "warning" | "danger" | "info" | "accent" | "dark";
 
 const toneClasses: Record<Tone, string> = {
-  neutral: "border-slate-200 bg-slate-50 text-slate-600",
-  success: "border-emerald-200 bg-emerald-50 text-emerald-700",
-  warning: "border-amber-200 bg-amber-50 text-amber-700",
-  danger: "border-red-200 bg-red-50 text-red-700",
-  info: "border-blue-200 bg-blue-50 text-blue-700",
-  accent: "border-cyan-200 bg-cyan-50 text-cyan-700",
-  dark: "border-slate-700 bg-slate-800 text-slate-100",
+  neutral: "border-slate-200 bg-slate-50 text-slate-600 dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-300",
+  success: "border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-800/70 dark:bg-emerald-950/60 dark:text-emerald-300",
+  warning: "border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-800/70 dark:bg-amber-950/60 dark:text-amber-300",
+  danger: "border-red-200 bg-red-50 text-red-700 dark:border-red-800/70 dark:bg-red-950/60 dark:text-red-300",
+  info: "border-blue-200 bg-blue-50 text-blue-700 dark:border-blue-800/70 dark:bg-blue-950/60 dark:text-blue-300",
+  accent: "border-cyan-200 bg-cyan-50 text-cyan-700 dark:border-cyan-800/70 dark:bg-cyan-950/60 dark:text-cyan-300",
+  dark: "border-slate-700 bg-slate-800 text-slate-100 dark:border-slate-600 dark:bg-slate-700 dark:text-white",
 };
 
 export function Badge({
@@ -112,11 +113,11 @@ export function Badge({
 }
 
 const severityClasses: Record<Severity, string> = {
-  critical: "border-red-200 bg-red-50 text-red-700",
-  high: "border-orange-200 bg-orange-50 text-orange-700",
-  medium: "border-amber-200 bg-amber-50 text-amber-700",
-  low: "border-blue-200 bg-blue-50 text-blue-700",
-  info: "border-slate-200 bg-slate-50 text-slate-600",
+  critical: "border-red-200 bg-red-50 text-red-700 dark:border-red-800/70 dark:bg-red-950/60 dark:text-red-300",
+  high: "border-orange-200 bg-orange-50 text-orange-700 dark:border-orange-800/70 dark:bg-orange-950/60 dark:text-orange-300",
+  medium: "border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-800/70 dark:bg-amber-950/60 dark:text-amber-300",
+  low: "border-blue-200 bg-blue-50 text-blue-700 dark:border-blue-800/70 dark:bg-blue-950/60 dark:text-blue-300",
+  info: "border-slate-200 bg-slate-50 text-slate-600 dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-300",
 };
 
 export function SeverityBadge({ severity }: { severity: Severity }) {
@@ -129,10 +130,10 @@ export function SeverityBadge({ severity }: { severity: Severity }) {
 }
 
 const checkStatusClasses: Record<CheckStatus, string> = {
-  passed: "border-emerald-200 bg-emerald-50 text-emerald-700",
-  failed: "border-red-200 bg-red-50 text-red-700",
-  not_applicable: "border-slate-200 bg-slate-100 text-slate-500",
-  not_evaluated: "border-amber-200 bg-amber-50 text-amber-700",
+  passed: "border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-800/70 dark:bg-emerald-950/60 dark:text-emerald-300",
+  failed: "border-red-200 bg-red-50 text-red-700 dark:border-red-800/70 dark:bg-red-950/60 dark:text-red-300",
+  not_applicable: "border-slate-200 bg-slate-100 text-slate-500 dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-400",
+  not_evaluated: "border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-800/70 dark:bg-amber-950/60 dark:text-amber-300",
 };
 
 export function CheckStatusBadge({ status }: { status: CheckStatus }) {
@@ -153,11 +154,11 @@ export function CheckStatusBadge({ status }: { status: CheckStatus }) {
 }
 
 const runStatusClasses: Record<RunStatus, string> = {
-  queued: "border-slate-200 bg-slate-50 text-slate-600",
-  running: "border-cyan-200 bg-cyan-50 text-cyan-700",
-  completed: "border-emerald-200 bg-emerald-50 text-emerald-700",
-  failed: "border-red-200 bg-red-50 text-red-700",
-  cancelled: "border-slate-200 bg-slate-100 text-slate-500",
+  queued: "border-slate-200 bg-slate-50 text-slate-600 dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-300",
+  running: "border-cyan-200 bg-cyan-50 text-cyan-700 dark:border-cyan-800/70 dark:bg-cyan-950/60 dark:text-cyan-300",
+  completed: "border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-800/70 dark:bg-emerald-950/60 dark:text-emerald-300",
+  failed: "border-red-200 bg-red-50 text-red-700 dark:border-red-800/70 dark:bg-red-950/60 dark:text-red-300",
+  cancelled: "border-slate-200 bg-slate-100 text-slate-500 dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-400",
 };
 
 export function RunStatusBadge({ status }: { status: RunStatus }) {
@@ -172,13 +173,13 @@ export function RunStatusBadge({ status }: { status: RunStatus }) {
 }
 
 const findingStatusClasses: Record<FindingStatus, string> = {
-  detected: "border-red-200 bg-red-50 text-red-700",
-  in_review: "border-amber-200 bg-amber-50 text-amber-700",
-  correction_planned: "border-blue-200 bg-blue-50 text-blue-700",
-  fixed_pending_validation: "border-cyan-200 bg-cyan-50 text-cyan-700",
-  resolved: "border-emerald-200 bg-emerald-50 text-emerald-700",
-  risk_accepted: "border-violet-200 bg-violet-50 text-violet-700",
-  false_positive: "border-slate-200 bg-slate-100 text-slate-500",
+  detected: "border-red-200 bg-red-50 text-red-700 dark:border-red-800/70 dark:bg-red-950/60 dark:text-red-300",
+  in_review: "border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-800/70 dark:bg-amber-950/60 dark:text-amber-300",
+  correction_planned: "border-blue-200 bg-blue-50 text-blue-700 dark:border-blue-800/70 dark:bg-blue-950/60 dark:text-blue-300",
+  fixed_pending_validation: "border-cyan-200 bg-cyan-50 text-cyan-700 dark:border-cyan-800/70 dark:bg-cyan-950/60 dark:text-cyan-300",
+  resolved: "border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-800/70 dark:bg-emerald-950/60 dark:text-emerald-300",
+  risk_accepted: "border-violet-200 bg-violet-50 text-violet-700 dark:border-violet-800/70 dark:bg-violet-950/60 dark:text-violet-300",
+  false_positive: "border-slate-200 bg-slate-100 text-slate-500 dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-400",
 };
 
 export function FindingStatusBadge({ status }: { status: FindingStatus }) {
@@ -192,14 +193,14 @@ export function FindingStatusBadge({ status }: { status: FindingStatus }) {
 export function ServerStatusBadge({ status }: { status: string }) {
   const classes =
     status === "online"
-      ? "border-emerald-200 bg-emerald-50 text-emerald-700"
+      ? "border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-800/70 dark:bg-emerald-950/60 dark:text-emerald-300"
       : status === "offline"
-        ? "border-red-200 bg-red-50 text-red-700"
+        ? "border-red-200 bg-red-50 text-red-700 dark:border-red-800/70 dark:bg-red-950/60 dark:text-red-300"
         : status === "auth_error"
-          ? "border-orange-200 bg-orange-50 text-orange-700"
+          ? "border-orange-200 bg-orange-50 text-orange-700 dark:border-orange-800/70 dark:bg-orange-950/60 dark:text-orange-300"
           : status === "disabled"
-            ? "border-slate-200 bg-slate-100 text-slate-500"
-            : "border-amber-200 bg-amber-50 text-amber-700";
+            ? "border-slate-200 bg-slate-100 text-slate-500 dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-400"
+            : "border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-800/70 dark:bg-amber-950/60 dark:text-amber-300";
   return (
     <span className={clsx("badge", classes)}>
       <span
@@ -214,12 +215,13 @@ export function ServerStatusBadge({ status }: { status: string }) {
 }
 
 export function RecommendationStatusBadge({ status }: { status: string }) {
+  const { t } = useLanguage();
   const map: Record<string, { classes: string; label: string }> = {
-    pending_review: { classes: "border-amber-200 bg-amber-50 text-amber-700", label: "Pendiente de revisión" },
-    approved: { classes: "border-emerald-200 bg-emerald-50 text-emerald-700", label: "Aprobada" },
-    rejected: { classes: "border-red-200 bg-red-50 text-red-700", label: "Rechazada" },
-    superseded: { classes: "border-slate-200 bg-slate-100 text-slate-500", label: "Reemplazada" },
-    invalid: { classes: "border-slate-200 bg-slate-100 text-slate-500", label: "Inválida" },
+    pending_review: { classes: "border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-800/70 dark:bg-amber-950/60 dark:text-amber-300", label: t("Pendiente de revisión", "Pending review") },
+    approved: { classes: "border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-800/70 dark:bg-emerald-950/60 dark:text-emerald-300", label: t("Aprobada", "Approved") },
+    rejected: { classes: "border-red-200 bg-red-50 text-red-700 dark:border-red-800/70 dark:bg-red-950/60 dark:text-red-300", label: t("Rechazada", "Rejected") },
+    superseded: { classes: "border-slate-200 bg-slate-100 text-slate-500 dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-400", label: t("Reemplazada", "Superseded") },
+    invalid: { classes: "border-slate-200 bg-slate-100 text-slate-500 dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-400", label: t("Inválida", "Invalid") },
   };
   const item = map[status] ?? { classes: toneClasses.neutral, label: status };
   return <span className={clsx("badge", item.classes)}>{item.label}</span>;
@@ -238,7 +240,7 @@ const scoreColors = {
 export function ScoreRing({
   score,
   size = 132,
-  label = "Cumplimiento",
+  label,
   strokeWidth = 9,
 }: {
   score: number | null;
@@ -246,6 +248,8 @@ export function ScoreRing({
   label?: string;
   strokeWidth?: number;
 }) {
+  const { t } = useLanguage();
+  const displayLabel = label ?? t("Cumplimiento", "Compliance");
   const radius = (size - strokeWidth) / 2;
   const circumference = 2 * Math.PI * radius;
   const value = Math.max(0, Math.min(100, score ?? 0));
@@ -259,7 +263,7 @@ export function ScoreRing({
           cy={size / 2}
           r={radius}
           fill="none"
-          stroke="#e8edf4"
+          className="stroke-[#e8edf4] dark:stroke-slate-800"
           strokeWidth={strokeWidth}
         />
         <circle
@@ -283,7 +287,7 @@ export function ScoreRing({
           {score === null ? "—" : `${score.toFixed(1)}%`}
         </span>
         <span className="mt-0.5 max-w-[88px] text-[9px] font-bold uppercase tracking-[0.12em] text-slate-400">
-          {label}
+          {displayLabel}
         </span>
       </div>
     </div>
@@ -308,9 +312,9 @@ export function PageHeader({
     <div className="mb-7 flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
       <div className="min-w-0">
         {kicker && <p className="section-kicker mb-1.5">{kicker}</p>}
-        <h1 className="text-[26px] font-bold leading-tight text-ink-950 sm:text-[30px]">{title}</h1>
+        <h1 className="text-[26px] font-bold leading-tight text-ink-950 dark:text-white sm:text-[30px]">{title}</h1>
         {description && (
-          <div className="mt-1.5 max-w-2xl text-sm leading-6 text-slate-500">{description}</div>
+          <div className="mt-1.5 max-w-2xl text-sm leading-6 text-slate-500 dark:text-slate-400">{description}</div>
         )}
       </div>
       {actions && <div className="flex flex-wrap items-center gap-2.5">{actions}</div>}
@@ -345,7 +349,7 @@ export function SectionHeader({
     <div className={clsx("flex items-start justify-between gap-4", className)}>
       <div>
         <h2 className="section-title">{title}</h2>
-        {description && <p className="mt-1 text-xs leading-5 text-slate-500">{description}</p>}
+        {description && <p className="mt-1 text-xs leading-5 text-slate-500 dark:text-slate-400">{description}</p>}
       </div>
       {action}
     </div>
@@ -391,7 +395,7 @@ export function FormField({
 export function SearchField({
   value,
   onChange,
-  placeholder = "Buscar…",
+  placeholder,
   className,
 }: {
   value: string;
@@ -399,6 +403,8 @@ export function SearchField({
   placeholder?: string;
   className?: string;
 }) {
+  const { t } = useLanguage();
+  const text = placeholder ?? t("Buscar…", "Search…");
   return (
     <div className={clsx("relative", className)}>
       <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
@@ -406,8 +412,8 @@ export function SearchField({
         className="input pl-9"
         value={value}
         onChange={(event) => onChange(event.target.value)}
-        placeholder={placeholder}
-        aria-label={placeholder}
+        placeholder={text}
+        aria-label={text}
       />
     </div>
   );
@@ -466,16 +472,16 @@ export function Modal({
         aria-modal="true"
         aria-labelledby="modal-title"
         className={clsx(
-          "relative flex max-h-[92vh] w-full flex-col overflow-hidden rounded-t-3xl border border-white/10 bg-white shadow-2xl animate-fade-up sm:rounded-2xl",
+          "relative flex max-h-[92vh] w-full flex-col overflow-hidden rounded-t-3xl border border-white/10 bg-white shadow-2xl animate-fade-up dark:border-line dark:bg-ink-900 sm:rounded-2xl",
           widths[size],
         )}
       >
         <div className="flex items-start justify-between gap-4 border-b border-line px-5 py-4 sm:px-6">
           <div>
-            <h2 id="modal-title" className="text-base font-bold text-ink-950">
+            <h2 id="modal-title" className="text-base font-bold text-ink-950 dark:text-white">
               {title}
             </h2>
-            {description && <p className="mt-1 text-xs leading-5 text-slate-500">{description}</p>}
+            {description && <p className="mt-1 text-xs leading-5 text-slate-500 dark:text-slate-400">{description}</p>}
           </div>
           <button className="icon-btn -mr-1 shrink-0" onClick={onClose} aria-label="Cerrar">
             <X className="h-4 w-4" />
@@ -483,7 +489,7 @@ export function Modal({
         </div>
         <div className="overflow-y-auto px-5 py-5 sm:px-6">{children}</div>
         {footer && (
-          <div className="flex flex-wrap items-center justify-end gap-2.5 border-t border-line bg-slate-50/70 px-5 py-3.5 sm:px-6">
+          <div className="flex flex-wrap items-center justify-end gap-2.5 border-t border-line bg-slate-50/70 px-5 py-3.5 dark:bg-ink-800/60 sm:px-6">
             {footer}
           </div>
         )}
@@ -499,7 +505,7 @@ export function ConfirmModal({
   onConfirm,
   title,
   description,
-  confirmLabel = "Confirmar",
+  confirmLabel,
   tone = "primary",
   loading = false,
   children,
@@ -514,6 +520,7 @@ export function ConfirmModal({
   loading?: boolean;
   children?: ReactNode;
 }) {
+  const { t } = useLanguage();
   return (
     <Modal
       open={open}
@@ -523,10 +530,10 @@ export function ConfirmModal({
       footer={
         <>
           <Button variant="secondary" onClick={onClose} disabled={loading}>
-            Cancelar
+            {t("Cancelar", "Cancel")}
           </Button>
           <Button variant={tone === "danger" ? "danger" : "primary"} onClick={onConfirm} loading={loading}>
-            {confirmLabel}
+            {confirmLabel ?? t("Confirmar", "Confirm")}
           </Button>
         </>
       }
@@ -554,33 +561,36 @@ export function EmptyState({
 }) {
   return (
     <div className={clsx("flex flex-col items-center justify-center px-6 py-14 text-center", className)}>
-      <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-2xl border border-line bg-slate-50 text-slate-400">
+      <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-2xl border border-line bg-slate-50 text-slate-400 dark:bg-ink-800">
         {icon ?? <Search className="h-5 w-5" />}
       </div>
-      <h3 className="text-sm font-bold text-ink-900">{title}</h3>
-      {description && <p className="mt-1.5 max-w-md text-xs leading-5 text-slate-500">{description}</p>}
+      <h3 className="text-sm font-bold text-ink-900 dark:text-slate-100">{title}</h3>
+      {description && <p className="mt-1.5 max-w-md text-xs leading-5 text-slate-500 dark:text-slate-400">{description}</p>}
       {action && <div className="mt-5">{action}</div>}
     </div>
   );
 }
 
 export function Spinner({ className }: { className?: string }) {
-  return <Loader2 className={clsx("h-5 w-5 animate-spin text-accent-600", className)} />;
+  return <Loader2 className={clsx("h-5 w-5 animate-spin text-accent-600 dark:text-accent-400", className)} />;
 }
 
-export function PageLoader({ label = "Cargando información…" }: { label?: string }) {
+export function PageLoader({ label }: { label?: string }) {
+  const { t } = useLanguage();
   return (
     <div className="flex min-h-[40vh] flex-col items-center justify-center gap-3">
-      <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-line bg-white shadow-card">
+      <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-line bg-white shadow-card dark:bg-ink-900">
         <Spinner />
       </div>
-      <p className="text-xs font-medium text-slate-500">{label}</p>
+      <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
+        {label ?? t("Cargando información…", "Loading information…")}
+      </p>
     </div>
   );
 }
 
 export function ErrorState({
-  title = "No fue posible cargar la información",
+  title,
   message,
   onRetry,
 }: {
@@ -588,17 +598,20 @@ export function ErrorState({
   message?: string;
   onRetry?: () => void;
 }) {
+  const { t } = useLanguage();
   return (
     <Card className="p-8">
       <div className="mx-auto flex max-w-md flex-col items-center text-center">
-        <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-red-50 text-red-600">
+        <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-red-50 text-red-600 dark:bg-red-950/60 dark:text-red-400">
           <ShieldAlert className="h-5 w-5" />
         </div>
-        <h3 className="text-sm font-bold text-ink-900">{title}</h3>
-        {message && <p className="mt-1.5 text-xs leading-5 text-slate-500">{message}</p>}
+        <h3 className="text-sm font-bold text-ink-900 dark:text-slate-100">
+          {title ?? t("No fue posible cargar la información", "Unable to load information")}
+        </h3>
+        {message && <p className="mt-1.5 text-xs leading-5 text-slate-500 dark:text-slate-400">{message}</p>}
         {onRetry && (
           <Button variant="secondary" className="mt-5" onClick={onRetry}>
-            Reintentar
+            {t("Reintentar", "Retry")}
           </Button>
         )}
       </div>
@@ -609,7 +622,7 @@ export function ErrorState({
 export function TableSkeleton({ rows = 6, cols = 5 }: { rows?: number; cols?: number }) {
   return (
     <div className="table-shell">
-      <div className="border-b border-line bg-slate-50 px-4 py-3">
+      <div className="border-b border-line bg-slate-50 px-4 py-3 dark:bg-ink-800/75">
         <div className="skeleton h-3 w-32" />
       </div>
       <div className="divide-y divide-line/70">
@@ -639,33 +652,34 @@ export function Pagination({
   total: number;
   onPageChange: (page: number) => void;
 }) {
+  const { t } = useLanguage();
   const pages = Math.max(1, Math.ceil(total / pageSize));
   const start = total === 0 ? 0 : (page - 1) * pageSize + 1;
   const end = Math.min(page * pageSize, total);
   return (
     <div className="flex flex-col items-center justify-between gap-3 border-t border-line px-4 py-3 sm:flex-row">
-      <p className="text-xs text-slate-500">
-        Mostrando <span className="font-semibold text-slate-700">{start}</span>–
-        <span className="font-semibold text-slate-700">{end}</span> de{" "}
-        <span className="font-semibold text-slate-700">{total}</span>
+      <p className="text-xs text-slate-500 dark:text-slate-400">
+        {t("Mostrando", "Showing")} <span className="font-semibold text-slate-700 dark:text-slate-200">{start}</span>–
+        <span className="font-semibold text-slate-700 dark:text-slate-200">{end}</span> {t("de", "of")}{" "}
+        <span className="font-semibold text-slate-700 dark:text-slate-200">{total}</span>
       </p>
       <div className="flex items-center gap-2">
         <button
           className="icon-btn disabled:cursor-not-allowed disabled:opacity-40"
           onClick={() => onPageChange(page - 1)}
           disabled={page <= 1}
-          aria-label="Página anterior"
+          aria-label={t("Página anterior", "Previous page")}
         >
           <ChevronLeft className="h-4 w-4" />
         </button>
-        <span className="min-w-[70px] text-center text-xs font-semibold text-slate-600">
+        <span className="min-w-[70px] text-center text-xs font-semibold text-slate-600 dark:text-slate-300">
           {page} / {pages}
         </span>
         <button
           className="icon-btn disabled:cursor-not-allowed disabled:opacity-40"
           onClick={() => onPageChange(page + 1)}
           disabled={page >= pages}
-          aria-label="Página siguiente"
+          aria-label={t("Página siguiente", "Next page")}
         >
           <ChevronRight className="h-4 w-4" />
         </button>
@@ -674,8 +688,10 @@ export function Pagination({
   );
 }
 
-export function CopyButton({ value, label = "Copiar" }: { value: string; label?: string }) {
+export function CopyButton({ value, label }: { value: string; label?: string }) {
+  const { t } = useLanguage();
   const [copied, setCopied] = useState(false);
+  const idleLabel = label === undefined ? t("Copiar", "Copy") : label;
   return (
     <button
       className="btn-secondary btn-sm"
@@ -690,14 +706,14 @@ export function CopyButton({ value, label = "Copiar" }: { value: string; label?:
       }}
     >
       {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
-      {copied ? "Copiado" : label}
+      {copied ? t("Copiado", "Copied") : idleLabel}
     </button>
   );
 }
 
 export function InlineCode({ children }: { children: ReactNode }) {
   return (
-    <code className="rounded-md border border-slate-200 bg-slate-50 px-1.5 py-0.5 font-mono text-[11px] text-slate-700">
+    <code className="rounded-md border border-slate-200 bg-slate-50 px-1.5 py-0.5 font-mono text-[11px] text-slate-700 dark:border-slate-700 dark:bg-ink-800 dark:text-slate-200">
       {children}
     </code>
   );
@@ -707,16 +723,17 @@ export function KeyValue({ label, children }: { label: string; children: ReactNo
   return (
     <div>
       <dt className="text-[10px] font-bold uppercase tracking-[0.12em] text-slate-400">{label}</dt>
-      <dd className="mt-1 text-sm font-medium text-ink-900">{children}</dd>
+      <dd className="mt-1 text-sm font-medium text-ink-900 dark:text-slate-100">{children}</dd>
     </div>
   );
 }
 
 export function StatDelta({ value }: { value: number | null }) {
-  if (value === null || Number.isNaN(value)) return <span className="text-xs text-slate-400">Sin comparación</span>;
+  const { t } = useLanguage();
+  if (value === null || Number.isNaN(value)) return <span className="text-xs text-slate-400">{t("Sin comparación", "No comparison")}</span>;
   const positive = value >= 0;
   return (
-    <span className={clsx("text-xs font-semibold", positive ? "text-emerald-600" : "text-red-600")}>
+    <span className={clsx("text-xs font-semibold", positive ? "text-emerald-600 dark:text-emerald-400" : "text-red-600 dark:text-red-400")}>
       {positive ? "+" : ""}
       {value.toFixed(1)} pp
     </span>
@@ -725,9 +742,9 @@ export function StatDelta({ value }: { value: number | null }) {
 
 export function ScoreBar({ score, className }: { score: number | null; className?: string }) {
   const tone = scoreTone(score);
-  const colors = { good: "bg-emerald-500", warn: "bg-amber-500", bad: "bg-red-500", empty: "bg-slate-300" };
+  const colors = { good: "bg-emerald-500", warn: "bg-amber-500", bad: "bg-red-500", empty: "bg-slate-300 dark:bg-slate-700" };
   return (
-    <div className={clsx("h-1.5 w-full overflow-hidden rounded-full bg-slate-100", className)}>
+    <div className={clsx("h-1.5 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800", className)}>
       <div
         className={clsx("h-full rounded-full transition-all duration-500", colors[tone])}
         style={{ width: `${Math.max(0, Math.min(100, score ?? 0))}%` }}
@@ -743,9 +760,9 @@ export function ScoreLabel({ score }: { score: number | null }) {
     <span
       className={clsx(
         "text-sm font-bold tabular-nums",
-        tone === "good" && "text-emerald-600",
-        tone === "warn" && "text-amber-600",
-        tone === "bad" && "text-red-600",
+        tone === "good" && "text-emerald-600 dark:text-emerald-400",
+        tone === "warn" && "text-amber-600 dark:text-amber-400",
+        tone === "bad" && "text-red-600 dark:text-red-400",
       )}
     >
       {percent(score)}
@@ -777,10 +794,10 @@ export function Alert({
   className?: string;
 }) {
   const classes = {
-    info: "border-blue-200 bg-blue-50/70 text-blue-900",
-    warning: "border-amber-200 bg-amber-50/75 text-amber-900",
-    danger: "border-red-200 bg-red-50/75 text-red-900",
-    success: "border-emerald-200 bg-emerald-50/75 text-emerald-900",
+    info: "border-blue-200 bg-blue-50/70 text-blue-900 dark:border-blue-800/70 dark:bg-blue-950/50 dark:text-blue-200",
+    warning: "border-amber-200 bg-amber-50/75 text-amber-900 dark:border-amber-800/70 dark:bg-amber-950/50 dark:text-amber-200",
+    danger: "border-red-200 bg-red-50/75 text-red-900 dark:border-red-800/70 dark:bg-red-950/50 dark:text-red-200",
+    success: "border-emerald-200 bg-emerald-50/75 text-emerald-900 dark:border-emerald-800/70 dark:bg-emerald-950/50 dark:text-emerald-200",
   };
   const Icon = tone === "danger" ? XCircle : tone === "success" ? CheckCircle2 : AlertTriangle;
   return (

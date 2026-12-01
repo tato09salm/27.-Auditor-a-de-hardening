@@ -49,18 +49,18 @@ export function ToastProvider({ children }: { children: ReactNode }) {
             <div
               key={item.id}
               className={clsx(
-                "pointer-events-auto flex w-full max-w-sm items-start gap-3 rounded-xl border bg-white p-3.5 shadow-lift animate-fade-up",
-                item.tone === "success" && "border-emerald-200",
-                item.tone === "error" && "border-red-200",
+                "pointer-events-auto flex w-full max-w-sm items-start gap-3 rounded-xl border bg-white p-3.5 shadow-lift animate-fade-up dark:bg-ink-900",
+                item.tone === "success" && "border-emerald-200 dark:border-emerald-800/70",
+                item.tone === "error" && "border-red-200 dark:border-red-800/70",
                 item.tone === "info" && "border-line",
               )}
             >
               <div
                 className={clsx(
                   "mt-0.5 shrink-0",
-                  item.tone === "success" && "text-emerald-600",
-                  item.tone === "error" && "text-red-600",
-                  item.tone === "info" && "text-accent-600",
+                  item.tone === "success" && "text-emerald-600 dark:text-emerald-400",
+                  item.tone === "error" && "text-red-600 dark:text-red-400",
+                  item.tone === "info" && "text-accent-600 dark:text-accent-400",
                 )}
               >
                 {item.tone === "success" ? (
@@ -72,12 +72,12 @@ export function ToastProvider({ children }: { children: ReactNode }) {
                 )}
               </div>
               <div className="min-w-0 flex-1">
-                <p className="text-sm font-semibold text-ink-900">{item.title}</p>
-                {item.message && <p className="mt-0.5 text-xs leading-5 text-slate-500">{item.message}</p>}
+                <p className="text-sm font-semibold text-ink-900 dark:text-slate-100">{item.title}</p>
+                {item.message && <p className="mt-0.5 text-xs leading-5 text-slate-500 dark:text-slate-400">{item.message}</p>}
               </div>
               <button
                 onClick={() => dismiss(item.id)}
-                className="text-slate-400 transition hover:text-slate-700"
+                className="text-slate-400 transition hover:text-slate-700 dark:hover:text-slate-200"
                 aria-label="Cerrar notificación"
               >
                 <X className="h-4 w-4" />

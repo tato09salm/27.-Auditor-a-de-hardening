@@ -16,6 +16,7 @@ from app.api.v1 import (
     audits,
     auth,
     automation,
+    chatbot,
     dashboard,
     findings,
     logs,
@@ -169,3 +170,4 @@ app.include_router(reports.router, prefix=settings.api_v1_prefix)
 app.include_router(logs.router, prefix=settings.api_v1_prefix)
 app.include_router(settings_router.router, prefix=settings.api_v1_prefix)
 app.include_router(automation.router, prefix=settings.api_v1_prefix)
+app.include_router(chatbot.router, prefix=settings.api_v1_prefix)

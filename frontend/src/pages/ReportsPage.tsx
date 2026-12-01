@@ -25,19 +25,21 @@ import {
   TableSkeleton,
 } from "../components/ui";
 import { useAuth } from "../context/AuthContext";
+import { useLanguage } from "../context/LanguageContext";
 import { useToast } from "../context/Toast";
 import { ApiError, auditsApi, downloadReport, reportsApi, serversApi } from "../lib/api";
 import { bytes, dateTime } from "../lib/format";
 import type { Report } from "../types";
 
 const formatMeta = {
-  pdf: { label: "PDF", icon: FileText, tone: "bg-red-50 text-red-600" },
-  docx: { label: "Word", icon: FileType2, tone: "bg-blue-50 text-blue-600" },
-  xlsx: { label: "Excel", icon: FileSpreadsheet, tone: "bg-emerald-50 text-emerald-600" },
+  pdf: { label: "PDF", icon: FileText, tone: "bg-red-50 dark:bg-red-950/50 text-red-600" },
+  docx: { label: "Word", icon: FileType2, tone: "bg-blue-50 dark:bg-blue-950/50 text-blue-600" },
+  xlsx: { label: "Excel", icon: FileSpreadsheet, tone: "bg-emerald-50 dark:bg-emerald-950/50 text-emerald-600" },
 } as const;
 
 export function ReportsPage() {
   const { hasPermission } = useAuth();
+  const { t } = useLanguage();
   const { notify } = useToast();
   const queryClient = useQueryClient();
   const [searchParams] = useSearchParams();
@@ -130,19 +132,25 @@ export function ReportsPage() {
   return (
     <>
       <PageHeader
-        kicker="Entrega formal"
-        title="Reportes"
-        description="Informes técnicos y ejecutivos en PDF, Word y Excel. Incluyen limitaciones y no contienen contraseñas, claves ni tokens."
+        kicker={t("Entrega formal", "Formal reporting")}
+        title={t("Reportes", "Reports")}
+        description={t(
+          "Informes técnicos y ejecutivos en PDF, Word y Excel. Incluyen limitaciones y no contienen contraseñas, claves ni tokens.",
+          "Technical and executive reports in PDF, Word, and Excel. They include limitations and never contain passwords, keys, or tokens.",
+        )}
       />
 
       <div className="grid gap-5 xl:grid-cols-12">
         {canGenerate && (
           <Card className="p-5 xl:col-span-4">
-            <SectionHeader title="Generar reporte" description="La generación usa datos reales de PostgreSQL." />
+            <SectionHeader
+              title={t("Generar reporte", "Generate report")}
+              description={t("La generación usa datos reales de PostgreSQL.", "Generated from live PostgreSQL records.")}
+            />
             {error && <Alert tone="danger" className="mt-4">{error}</Alert>}
             <div className="mt-4 space-y-4">
               <div>
-                <span className="label">Tipo de informe</span>
+                <span className="label">{t("Tipo de informe", "Report type")}</span>
                 <div className="grid grid-cols-2 gap-2">
                   {(["technical", "executive"] as const).map((option) => (
                     <button
@@ -150,14 +158,14 @@ export function ReportsPage() {
                       className={clsx(
                         "rounded-xl border px-3 py-2.5 text-left text-xs font-semibold transition",
                         type === option
-                          ? "border-accent-500 bg-cyan-50 text-accent-800"
-                          : "border-line bg-white text-slate-500 hover:border-slate-300",
+                          ? "border-accent-500 bg-cyan-50 dark:bg-cyan-950/50 text-accent-700 dark:text-accent-300"
+                          : "border-line bg-white dark:bg-ink-900 text-slate-500 hover:border-slate-300 dark:hover:border-slate-600",
                       )}
                       onClick={() => setType(option)}
                     >
-                      {option === "technical" ? "Técnico" : "Ejecutivo"}
+                      {option === "technical" ? t("Técnico", "Technical") : t("Ejecutivo", "Executive")}
                       <span className="mt-0.5 block text-[9px] font-normal text-slate-400">
-                        {option === "technical" ? "Una ejecución y sus evidencias" : "Periodo consolidado"}
+                        {option === "technical" ? t("Una ejecución y sus evidencias", "Single run & evidence") : t("Periodo consolidado", "Consolidated period")}
                       </span>
                     </button>
                   ))}
@@ -165,9 +173,9 @@ export function ReportsPage() {
               </div>
 
               {type === "technical" ? (
-                <FormField label="Auditoría" required>
+                <FormField label={t("Auditoría", "Audit")} required>
                   <select className="select" value={runId} onChange={(event) => setRunId(event.target.value)}>
-                    <option value="">Seleccione una auditoría completada</option>
+                    <option value="">{t("Seleccione una auditoría completada", "Select a completed audit")}</option>
                     {(runsQuery.data?.items ?? []).map((run) => (
                       <option key={run.id} value={run.id}>
                         {run.server_name} · {dateTime(run.created_at)}
@@ -177,19 +185,19 @@ export function ReportsPage() {
                 </FormField>
               ) : (
                 <>
-                  <FormField label="Servidor (opcional)">
+                  <FormField label={t("Servidor (opcional)", "Server (optional)")}>
                     <select className="select" value={serverId} onChange={(event) => setServerId(event.target.value)}>
-                      <option value="">Todos los servidores</option>
+                      <option value="">{t("Todos los servidores", "All servers")}</option>
                       {(serversQuery.data?.items ?? []).map((server) => (
                         <option key={server.id} value={server.id}>{server.name}</option>
                       ))}
                     </select>
                   </FormField>
                   <div className="grid grid-cols-2 gap-3">
-                    <FormField label="Desde" required>
+                    <FormField label={t("Desde", "From")} required>
                       <input type="date" className="input" value={periodStart} max={periodEnd} onChange={(event) => setPeriodStart(event.target.value)} />
                     </FormField>
-                    <FormField label="Hasta" required>
+                    <FormField label={t("Hasta", "To")} required>
                       <input type="date" className="input" value={periodEnd} min={periodStart} max={new Date().toISOString().slice(0, 10)} onChange={(event) => setPeriodEnd(event.target.value)} />
                     </FormField>
                   </div>
@@ -197,7 +205,7 @@ export function ReportsPage() {
               )}
 
               <div>
-                <span className="label">Formato</span>
+                <span className="label">{t("Formato", "Format")}</span>
                 <div className="grid grid-cols-3 gap-2">
                   {(["pdf", "docx", "xlsx"] as const).map((value) => {
                     const meta = formatMeta[value];
@@ -208,8 +216,8 @@ export function ReportsPage() {
                         className={clsx(
                           "flex flex-col items-center gap-1.5 rounded-xl border px-2 py-3 text-[10px] font-semibold transition",
                           format === value
-                            ? "border-accent-500 bg-cyan-50 text-accent-800"
-                            : "border-line text-slate-500 hover:border-slate-300",
+                            ? "border-accent-500 bg-cyan-50 dark:bg-cyan-950/50 text-accent-700 dark:text-accent-300"
+                            : "border-line text-slate-500 hover:border-slate-300 dark:hover:border-slate-600",
                         )}
                         onClick={() => setFormat(value)}
                       >
@@ -231,11 +239,13 @@ export function ReportsPage() {
                   generateMutation.mutate();
                 }}
               >
-                Generar y descargar
+                {t("Generar y descargar", "Generate & download")}
               </Button>
               <p className="text-[10px] leading-5 text-slate-400">
-                El reporte técnico requiere una auditoría completada. El ejecutivo consolida el periodo y
-                compara con el periodo anterior.
+                {t(
+                  "El reporte técnico requiere una auditoría completada. El ejecutivo consolida el periodo y compara con el periodo anterior.",
+                  "Technical reports require a completed audit. Executive reports consolidate the period and compare against the previous period.",
+                )}
               </p>
             </div>
           </Card>
@@ -243,7 +253,10 @@ export function ReportsPage() {
 
         <Card className={clsx("overflow-hidden", canGenerate ? "xl:col-span-8" : "xl:col-span-12")}>
           <div className="flex items-center justify-between p-5 pb-2">
-            <SectionHeader title="Histórico de reportes" description="Archivos generados, con checksum SHA-256." />
+            <SectionHeader
+              title={t("Histórico de reportes", "Report history")}
+              description={t("Archivos generados, con checksum SHA-256.", "Generated files with SHA-256 checksum.")}
+            />
             <ShieldCheck className="h-5 w-5 text-emerald-500" />
           </div>
           {reportsQuery.isLoading ? (
@@ -276,7 +289,7 @@ export function ReportsPage() {
                                 <Icon className="h-4 w-4" />
                               </span>
                               <div>
-                                <p className="max-w-[240px] truncate text-xs font-semibold text-ink-900">{report.file_name}</p>
+                                <p className="max-w-[240px] truncate text-xs font-semibold text-ink-900 dark:text-slate-100">{report.file_name}</p>
                                 <p className="font-mono text-[9px] text-slate-400">SHA256 {report.sha256.slice(0, 12)}…</p>
                               </div>
                             </div>

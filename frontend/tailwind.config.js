@@ -1,5 +1,6 @@
 /** @type {import('tailwindcss').Config} */
 export default {
+  darkMode: "class",
   content: ["./index.html", "./src/**/*.{ts,tsx}"],
   theme: {
     extend: {
@@ -10,8 +11,8 @@ export default {
           800: "#111c30",
           700: "#1a2942",
         },
-        surface: "#f4f7fb",
-        line: "#e4e9f2",
+        surface: "rgb(var(--color-surface) / <alpha-value>)",
+        line: "rgb(var(--color-line) / <alpha-value>)",
         accent: {
           50: "#ecfeff",
           100: "#cffafe",
@@ -40,8 +41,8 @@ export default {
         mono: ["Cascadia Code", "Consolas", "SFMono-Regular", "monospace"],
       },
       boxShadow: {
-        card: "0 1px 2px rgba(15, 23, 42, 0.04), 0 12px 32px -20px rgba(15, 23, 42, 0.25)",
-        lift: "0 18px 45px -22px rgba(8, 47, 73, 0.45)",
+        card: "var(--shadow-card)",
+        lift: "var(--shadow-lift)",
       },
       keyframes: {
         fadeUp: {

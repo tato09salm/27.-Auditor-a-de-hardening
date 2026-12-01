@@ -95,7 +95,7 @@ export function RecommendationDetailPage() {
           icon={<Sparkles className="h-5 w-5" />}
           title="Recomendación no disponible"
           description="El registro no existe o pertenece a otra organización."
-          action={<Link to="/recommendations" className="text-xs font-semibold text-accent-700">Volver</Link>}
+          action={<Link to="/recommendations" className="text-xs font-semibold text-accent-700 dark:text-accent-400">Volver</Link>}
         />
       </div>
     );
@@ -120,13 +120,13 @@ export function RecommendationDetailPage() {
           <ArrowLeft className="h-3.5 w-3.5" /> Recomendaciones
         </Link>
         <span>/</span>
-        <span className="font-mono font-semibold text-slate-600">{recommendation.id.slice(0, 8)}</span>
+        <span className="font-mono font-semibold text-slate-600 dark:text-slate-300">{recommendation.id.slice(0, 8)}</span>
       </div>
 
       <div className="mb-6 flex flex-col gap-4 xl:flex-row xl:items-start xl:justify-between">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
-            <h1 className="max-w-4xl text-2xl font-bold tracking-tight text-ink-950 sm:text-3xl">
+            <h1 className="max-w-4xl text-2xl font-bold tracking-tight text-ink-950 dark:text-white sm:text-3xl">
               {payload.problem || recommendation.finding_title || "Propuesta de corrección"}
             </h1>
             <RecommendationStatusBadge status={recommendation.status} />
@@ -138,7 +138,7 @@ export function RecommendationDetailPage() {
           <div className="mt-2 flex flex-wrap items-center gap-3 text-[11px] text-slate-400">
             <span className="inline-flex items-center gap-1"><Clock3 className="h-3.5 w-3.5" /> {relativeTime(recommendation.created_at)}</span>
             <span className="inline-flex items-center gap-1"><UserCheck className="h-3.5 w-3.5" /> Generada por {recommendation.created_by_name ?? "sistema"}</span>
-            <Link to={`/findings/${recommendation.finding_id}`} className="inline-flex items-center gap-1 font-semibold text-accent-700 hover:underline">
+            <Link to={`/findings/${recommendation.finding_id}`} className="inline-flex items-center gap-1 font-semibold text-accent-700 dark:text-accent-400 hover:underline">
               Ver hallazgo <ChevronRight className="h-3.5 w-3.5" />
             </Link>
           </div>
@@ -197,16 +197,16 @@ export function RecommendationDetailPage() {
             <div className="grid gap-5 sm:grid-cols-2">
               <div>
                 <p className="section-kicker">Problema</p>
-                <p className="mt-2 text-xs leading-6 text-slate-600">{payload.problem}</p>
+                <p className="mt-2 text-xs leading-6 text-slate-600 dark:text-slate-300">{payload.problem}</p>
               </div>
               <div>
                 <p className="section-kicker">Riesgo asociado</p>
-                <p className="mt-2 text-xs leading-6 text-slate-600">{payload.risk}</p>
+                <p className="mt-2 text-xs leading-6 text-slate-600 dark:text-slate-300">{payload.risk}</p>
               </div>
             </div>
             <div className="mt-5 border-t border-line pt-5">
               <p className="section-kicker">Recomendación priorizada</p>
-              <p className="mt-2 text-sm leading-7 text-ink-900">{payload.recommendation}</p>
+              <p className="mt-2 text-sm leading-7 text-ink-900 dark:text-slate-100">{payload.recommendation}</p>
             </div>
           </Card>
 
@@ -225,10 +225,10 @@ export function RecommendationDetailPage() {
                       key={`${step.command}-${index}`}
                       className={clsx(
                         "overflow-hidden rounded-xl border",
-                        isFlagged ? "border-red-200" : "border-line",
+                        isFlagged ? "border-red-200 dark:border-red-800/70" : "border-line",
                       )}
                     >
-                      <div className="flex items-center justify-between gap-3 border-b border-line bg-slate-50/80 px-3 py-2">
+                      <div className="flex items-center justify-between gap-3 border-b border-line bg-slate-50/80 dark:bg-ink-800/70 px-3 py-2">
                         <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
                           Paso {index + 1}
                         </span>
@@ -238,14 +238,14 @@ export function RecommendationDetailPage() {
                         {step.command}
                       </pre>
                       <div className="space-y-2 p-3.5">
-                        <p className="text-[11px] leading-5 text-slate-600">{step.explanation}</p>
+                        <p className="text-[11px] leading-5 text-slate-600 dark:text-slate-300">{step.explanation}</p>
                         {step.risk && (
                           <p className="flex items-start gap-1.5 text-[10px] leading-5 text-amber-700">
                             <AlertTriangle className="mt-0.5 h-3 w-3 shrink-0" /> {step.risk}
                           </p>
                         )}
                         {isFlagged && (
-                          <p className="flex items-start gap-1.5 rounded-lg bg-red-50 p-2 text-[10px] leading-5 text-red-700">
+                          <p className="flex items-start gap-1.5 rounded-lg bg-red-50 dark:bg-red-950/50 p-2 text-[10px] leading-5 text-red-700">
                             <ShieldAlert className="mt-0.5 h-3 w-3 shrink-0" />
                             Marcado por el validador: {recommendation.flagged_commands.find((flag) => flag.command === step.command)?.reason}
                           </p>
@@ -256,9 +256,9 @@ export function RecommendationDetailPage() {
                 })}
               </div>
             ) : (
-              <div className="mt-4 rounded-xl border border-dashed border-line bg-slate-50 p-5 text-center">
+              <div className="mt-4 rounded-xl border border-dashed border-line bg-slate-50 dark:bg-ink-800/60 p-5 text-center">
                 <Info className="mx-auto h-5 w-5 text-slate-400" />
-                <p className="mt-2 text-xs font-semibold text-slate-600">Sin comandos propuestos</p>
+                <p className="mt-2 text-xs font-semibold text-slate-600 dark:text-slate-300">Sin comandos propuestos</p>
                 <p className="mt-1 text-[11px] leading-5 text-slate-400">
                   La propuesta requiere diseño manual o más evidencia. No se deben inventar comandos.
                 </p>
@@ -269,7 +269,7 @@ export function RecommendationDetailPage() {
           <div className="grid gap-5 sm:grid-cols-2">
             <Card className="p-5">
               <SectionHeader title="Requisitos previos" />
-              <ul className="mt-3 space-y-2 text-[11px] leading-5 text-slate-600">
+              <ul className="mt-3 space-y-2 text-[11px] leading-5 text-slate-600 dark:text-slate-300">
                 {payload.prerequisites.length ? payload.prerequisites.map((item) => (
                   <li key={item} className="flex gap-2"><CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-500" /> {item}</li>
                 )) : <li className="text-slate-400">No especificados.</li>}
@@ -277,7 +277,7 @@ export function RecommendationDetailPage() {
             </Card>
             <Card className="p-5">
               <SectionHeader title="Validación posterior" />
-              <ul className="mt-3 space-y-2 text-[11px] leading-5 text-slate-600">
+              <ul className="mt-3 space-y-2 text-[11px] leading-5 text-slate-600 dark:text-slate-300">
                 {payload.validation.length ? payload.validation.map((item) => (
                   <li key={item} className="flex gap-2"><RotateCcw className="mt-0.5 h-3.5 w-3.5 shrink-0 text-accent-600" /> {item}</li>
                 )) : <li className="text-slate-400">No especificada.</li>}
@@ -285,7 +285,7 @@ export function RecommendationDetailPage() {
             </Card>
             <Card className="p-5">
               <SectionHeader title="Plan de reversión" />
-              <ul className="mt-3 space-y-2 text-[11px] leading-5 text-slate-600">
+              <ul className="mt-3 space-y-2 text-[11px] leading-5 text-slate-600 dark:text-slate-300">
                 {payload.rollback.length ? payload.rollback.map((item) => (
                   <li key={item} className="flex gap-2"><RotateCcw className="mt-0.5 h-3.5 w-3.5 shrink-0 text-slate-400" /> {item}</li>
                 )) : <li className="text-amber-600">No se propuso un procedimiento de reversión.</li>}
@@ -293,7 +293,7 @@ export function RecommendationDetailPage() {
             </Card>
             <Card className="p-5">
               <SectionHeader title="Impacto" />
-              <p className="mt-3 text-[11px] leading-6 text-slate-600">{payload.impact}</p>
+              <p className="mt-3 text-[11px] leading-6 text-slate-600 dark:text-slate-300">{payload.impact}</p>
             </Card>
           </div>
         </div>
@@ -314,7 +314,7 @@ export function RecommendationDetailPage() {
             {recommendation.validation_warnings.length > 0 && (
               <ul className="mt-3 space-y-2">
                 {recommendation.validation_warnings.map((warning) => (
-                  <li key={warning} className="flex gap-2 rounded-lg bg-amber-50 p-2 text-[10px] leading-5 text-amber-800">
+                  <li key={warning} className="flex gap-2 rounded-lg bg-amber-50 dark:bg-amber-950/50 p-2 text-[10px] leading-5 text-amber-800">
                     <AlertTriangle className="mt-0.5 h-3 w-3 shrink-0" /> {warning}
                   </li>
                 ))}
@@ -332,7 +332,7 @@ export function RecommendationDetailPage() {
             <dl className="mt-4 space-y-3.5">
               <div>
                 <dt className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Riesgo de interrupción</dt>
-                <dd className="mt-1 flex items-center gap-1.5 text-xs font-semibold text-ink-900">
+                <dd className="mt-1 flex items-center gap-1.5 text-xs font-semibold text-ink-900 dark:text-slate-100">
                   <AlertTriangle className={clsx("h-3.5 w-3.5", payload.service_interruption_risk === "high" ? "text-red-500" : "text-amber-500")} />
                   {interruptionLabel[payload.service_interruption_risk] ?? payload.service_interruption_risk}
                 </dd>
@@ -351,9 +351,9 @@ export function RecommendationDetailPage() {
               </div>
             </dl>
             {recommendation.reviewed_at && (
-              <div className="mt-4 rounded-xl border border-line bg-slate-50 p-3">
+              <div className="mt-4 rounded-xl border border-line bg-slate-50 dark:bg-ink-800/60 p-3">
                 <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Comentario de revisión</p>
-                <p className="mt-1 text-[11px] leading-5 text-slate-600">{recommendation.review_note ?? "—"}</p>
+                <p className="mt-1 text-[11px] leading-5 text-slate-600 dark:text-slate-300">{recommendation.review_note ?? "—"}</p>
                 <p className="mt-1 text-[10px] text-slate-400">{dateTime(recommendation.reviewed_at)}</p>
               </div>
             )}
@@ -370,7 +370,7 @@ export function RecommendationDetailPage() {
                         href={reference}
                         target="_blank"
                         rel="noreferrer noopener"
-                        className="break-all text-[11px] font-medium text-accent-700 hover:underline"
+                        className="break-all text-[11px] font-medium text-accent-700 dark:text-accent-400 hover:underline"
                       >
                         {reference}
                       </a>
@@ -392,13 +392,13 @@ export function RecommendationDetailPage() {
                     <span
                       className={clsx(
                         "mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full",
-                        review.decision === "approved" ? "bg-emerald-50 text-emerald-600" : "bg-red-50 text-red-600",
+                        review.decision === "approved" ? "bg-emerald-50 dark:bg-emerald-950/50 text-emerald-600" : "bg-red-50 dark:bg-red-950/50 text-red-600",
                       )}
                     >
                       {review.decision === "approved" ? <CheckCircle2 className="h-3.5 w-3.5" /> : <XCircle className="h-3.5 w-3.5" />}
                     </span>
                     <div>
-                      <p className="text-[11px] font-semibold text-slate-700">
+                      <p className="text-[11px] font-semibold text-slate-700 dark:text-slate-200">
                         {review.decision === "approved" ? "Aprobada" : "Rechazada"} por {review.reviewer_name ?? "usuario"}
                       </p>
                       <p className="mt-0.5 text-[10px] leading-5 text-slate-500">{review.comments}</p>

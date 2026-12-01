@@ -163,17 +163,17 @@ export function FindingDetailPage() {
           <ArrowLeft className="h-3.5 w-3.5" /> Hallazgos
         </Link>
         <span>/</span>
-        <span className="font-mono font-semibold text-slate-600">{finding.control_code}</span>
+        <span className="font-mono font-semibold text-slate-600 dark:text-slate-300">{finding.control_code}</span>
       </div>
 
       <div className="mb-6 flex flex-col gap-4 xl:flex-row xl:items-start xl:justify-between">
         <div className="flex min-w-0 items-start gap-4">
-          <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border border-red-100 bg-red-50 text-red-600">
+          <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border border-red-100 bg-red-50 dark:bg-red-950/50 text-red-600">
             <Bug className="h-6 w-6" />
           </div>
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
-              <h1 className="text-2xl font-bold tracking-tight text-ink-950 sm:text-3xl">{finding.title}</h1>
+              <h1 className="text-2xl font-bold tracking-tight text-ink-950 dark:text-white sm:text-3xl">{finding.title}</h1>
               <SeverityBadge severity={finding.severity} />
               <FindingStatusBadge status={finding.status} />
             </div>
@@ -183,9 +183,9 @@ export function FindingDetailPage() {
               detectado {relativeTime(finding.first_seen_at)}
             </p>
             <div className="mt-2 flex flex-wrap gap-4 text-[11px] text-slate-400">
-              <span>Ocurrencias: <b className="text-slate-600">{finding.occurrence_count}</b></span>
-              <span>Responsable: <b className="text-slate-600">{finding.owner_name ?? "sin asignar"}</b></span>
-              <span>Vence: <b className="text-slate-600">{finding.due_date ?? "sin fecha"}</b></span>
+              <span>Ocurrencias: <b className="text-slate-600 dark:text-slate-300">{finding.occurrence_count}</b></span>
+              <span>Responsable: <b className="text-slate-600 dark:text-slate-300">{finding.owner_name ?? "sin asignar"}</b></span>
+              <span>Vence: <b className="text-slate-600 dark:text-slate-300">{finding.due_date ?? "sin fecha"}</b></span>
             </div>
           </div>
         </div>
@@ -240,15 +240,15 @@ export function FindingDetailPage() {
                           isCurrent
                             ? "border-accent-500 bg-accent-500 text-white shadow-[0_0_0_4px_rgba(6,182,212,0.12)]"
                             : current
-                              ? "border-emerald-400 bg-emerald-50 text-emerald-600"
-                              : "border-slate-200 bg-white text-slate-300",
+                              ? "border-emerald-400 bg-emerald-50 dark:bg-emerald-950/50 text-emerald-600"
+                              : "border-slate-200 dark:border-slate-700 bg-white dark:bg-ink-900 text-slate-300",
                         )}
                       >
                         {current ? <CheckCircle2 className="h-3.5 w-3.5" /> : <Circle className="h-3 w-3" />}
                       </span>
                       <div className={clsx("h-0.5 flex-1", index === workflow.length - 1 ? "bg-transparent" : current ? "bg-emerald-400" : "bg-slate-200")} />
                     </div>
-                    <p className={clsx("mt-2 max-w-[90px] text-[9px] font-semibold leading-4", isCurrent ? "text-ink-900" : "text-slate-400")}>
+                    <p className={clsx("mt-2 max-w-[90px] text-[9px] font-semibold leading-4", isCurrent ? "text-ink-900 dark:text-slate-100" : "text-slate-400")}>
                       {findingStatusLabel[status]}
                     </p>
                   </div>
@@ -256,7 +256,7 @@ export function FindingDetailPage() {
               })}
             </div>
             {activeIndex < 0 && (
-              <div className="mt-4 rounded-xl border border-line bg-slate-50 p-3 text-xs text-slate-600">
+              <div className="mt-4 rounded-xl border border-line bg-slate-50 dark:bg-ink-800/60 p-3 text-xs text-slate-600 dark:text-slate-300">
                 Estado especial: <b>{findingStatusLabel[finding.status]}</b>. Use “Actualizar estado” para
                 reabrir o cambiar el tratamiento.
               </div>
@@ -267,7 +267,7 @@ export function FindingDetailPage() {
             <SectionHeader title="Evidencia del último hallazgo" description={`Detectado por última vez ${dateTime(finding.last_seen_at)}.`} />
             <div className="mt-4">
               <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Resultado observado</p>
-              <p className="mt-1.5 text-xs leading-6 text-slate-700">{finding.observed_value ?? "Sin observación registrada."}</p>
+              <p className="mt-1.5 text-xs leading-6 text-slate-700 dark:text-slate-200">{finding.observed_value ?? "Sin observación registrada."}</p>
             </div>
             {stdout && (
               <div className="mt-4">
@@ -277,15 +277,15 @@ export function FindingDetailPage() {
                 <EvidenceValue value={stdout} />
               </div>
             )}
-            <details className="mt-4 rounded-xl border border-line bg-slate-50/60 p-3">
+            <details className="mt-4 rounded-xl border border-line bg-slate-50/60 dark:bg-ink-800/50 p-3">
               <summary className="cursor-pointer text-[10px] font-bold uppercase tracking-wider text-slate-500">
                 Evidencia estructurada completa
               </summary>
-              <pre className="mt-2 max-h-64 overflow-auto whitespace-pre-wrap break-words font-mono text-[10px] leading-5 text-slate-600">
+              <pre className="mt-2 max-h-64 overflow-auto whitespace-pre-wrap break-words font-mono text-[10px] leading-5 text-slate-600 dark:text-slate-300">
                 {prettyJson(evidence)}
               </pre>
             </details>
-            <div className="mt-4 rounded-xl border border-cyan-100 bg-cyan-50/50 p-3.5">
+            <div className="mt-4 rounded-xl border border-cyan-100 dark:border-cyan-900/60 bg-cyan-50/50 dark:bg-cyan-950/35 p-3.5">
               <p className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-cyan-800">
                 <FileSearch className="h-3.5 w-3.5" /> Guía de referencia del control
               </p>
@@ -297,7 +297,7 @@ export function FindingDetailPage() {
                 de la auditoría de origen.
               </p>
               {finding.recommendation_count > 0 && (
-                <Link to={`/recommendations?finding_id=${finding.id}`} className="mt-3 inline-flex items-center gap-1 text-[11px] font-semibold text-accent-700 hover:underline">
+                <Link to={`/recommendations?finding_id=${finding.id}`} className="mt-3 inline-flex items-center gap-1 text-[11px] font-semibold text-accent-700 dark:text-accent-400 hover:underline">
                   Revisar {finding.recommendation_count} propuesta(s) de IA <ArrowRight className="h-3.5 w-3.5" />
                 </Link>
               )}
@@ -307,7 +307,7 @@ export function FindingDetailPage() {
           <Card className="overflow-hidden">
             <div className="flex items-center justify-between p-5 pb-2">
               <SectionHeader title="Propuestas de corrección" description="Planes estructurados que requieren revisión humana." />
-              <Link to={`/recommendations?finding_id=${finding.id}`} className="text-[11px] font-semibold text-accent-700 hover:underline">
+              <Link to={`/recommendations?finding_id=${finding.id}`} className="text-[11px] font-semibold text-accent-700 dark:text-accent-400 hover:underline">
                 Ver todas
               </Link>
             </div>
@@ -318,14 +318,14 @@ export function FindingDetailPage() {
                 {recommendationsQuery.data.items.slice(0, 5).map((recommendation) => (
                   <button
                     key={recommendation.id}
-                    className="flex w-full items-center gap-3 px-5 py-3.5 text-left transition hover:bg-slate-50"
+                    className="flex w-full items-center gap-3 px-5 py-3.5 text-left transition hover:bg-slate-50 dark:hover:bg-white/[0.04]"
                     onClick={() => navigate(`/recommendations/${recommendation.id}`)}
                   >
-                    <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-violet-50 text-violet-600">
+                    <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-violet-50 dark:bg-violet-950/50 text-violet-600">
                       <Sparkles className="h-4 w-4" />
                     </div>
                     <div className="min-w-0 flex-1">
-                      <p className="truncate text-xs font-semibold text-ink-900">
+                      <p className="truncate text-xs font-semibold text-ink-900 dark:text-slate-100">
                         {recommendation.payload.problem || "Propuesta de corrección"}
                       </p>
                       <p className="mt-0.5 text-[10px] text-slate-400">
@@ -338,8 +338,8 @@ export function FindingDetailPage() {
               </div>
             ) : (
               <div className="px-5 pb-5">
-                <div className="rounded-xl border border-dashed border-line bg-slate-50/60 p-4 text-center">
-                  <p className="text-xs font-semibold text-slate-600">Sin propuestas de IA</p>
+                <div className="rounded-xl border border-dashed border-line bg-slate-50/60 dark:bg-ink-800/50 p-4 text-center">
+                  <p className="text-xs font-semibold text-slate-600 dark:text-slate-300">Sin propuestas de IA</p>
                   <p className="mt-1 text-[11px] leading-5 text-slate-400">
                     {canGenerate
                       ? "Genere una propuesta contextualizada. No se ejecutará ningún comando."
@@ -362,11 +362,11 @@ export function FindingDetailPage() {
                       {index < finding.events.length - 1 && (
                         <span className="absolute left-[11px] top-6 h-full w-px bg-line" />
                       )}
-                      <span className="relative z-10 mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-line bg-white text-slate-400">
+                      <span className="relative z-10 mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-line bg-white dark:bg-ink-900 text-slate-400">
                         <Clock3 className="h-3 w-3" />
                       </span>
                       <div className="min-w-0 pt-0.5">
-                        <p className="text-xs font-semibold text-slate-700">
+                        <p className="text-xs font-semibold text-slate-700 dark:text-slate-200">
                           {event.event_type === "status_changed"
                             ? `Estado: ${event.from_status ? statusLabel[event.from_status] ?? event.from_status : "—"} → ${event.to_status ? statusLabel[event.to_status] ?? event.to_status : "—"}`
                             : event.event_type === "created"
@@ -393,7 +393,7 @@ export function FindingDetailPage() {
             <dl className="mt-4 space-y-3.5">
               <div>
                 <dt className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Control</dt>
-                <dd className="mt-1 text-xs font-semibold text-ink-900">{finding.control_code} · {finding.cis_reference ?? "interno"}</dd>
+                <dd className="mt-1 text-xs font-semibold text-ink-900 dark:text-slate-100">{finding.control_code} · {finding.cis_reference ?? "interno"}</dd>
               </div>
               <div>
                 <dt className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Categoría</dt>
@@ -410,7 +410,7 @@ export function FindingDetailPage() {
               <div>
                 <dt className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Auditoría de origen</dt>
                 <dd className="mt-1">
-                  <Link to={`/audits/${finding.last_seen_run_id}`} className="text-xs font-semibold text-accent-700 hover:underline">
+                  <Link to={`/audits/${finding.last_seen_run_id}`} className="text-xs font-semibold text-accent-700 dark:text-accent-400 hover:underline">
                     Ver ejecución
                   </Link>
                 </dd>
@@ -488,7 +488,7 @@ export function FindingDetailPage() {
           <FormField label="Comentario de seguimiento">
             <textarea className="textarea" value={comment} onChange={(event) => setComment(event.target.value)} maxLength={2000} />
           </FormField>
-          <div className="rounded-xl border border-line bg-slate-50 p-3 text-[10px] leading-5 text-slate-500">
+          <div className="rounded-xl border border-line bg-slate-50 dark:bg-ink-800/60 p-3 text-[10px] leading-5 text-slate-500">
             <Badge tone="neutral">Auditoría</Badge>{" "}
             Este cambio no modifica la configuración del servidor ni cierra automáticamente otros hallazgos.
           </div>

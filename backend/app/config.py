@@ -82,6 +82,13 @@ class Settings(BaseSettings):
     ollama_timeout_seconds: int = 120
     ai_max_evidence_chars: int = 8_000
 
+    # Chatbot (Gemini Studio + ElevenLabs)
+    gemini_api_key: str = Field(default="", repr=False)
+    gemini_model: str = "gemini-flash-latest"
+    elevenlabs_api_key: str = Field(default="", repr=False)
+    elevenlabs_voice_id: str = "JBFqnCBsd6RMkjVDRZzb"
+    elevenlabs_model_id: str = "eleven_multilingual_v2"
+
     # Reportes
     reports_max_period_days: int = 366
     max_page_size: int = 200

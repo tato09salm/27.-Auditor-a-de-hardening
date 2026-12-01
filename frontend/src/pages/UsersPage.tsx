@@ -28,6 +28,7 @@ import {
   TableSkeleton,
 } from "../components/ui";
 import { useAuth } from "../context/AuthContext";
+import { useLanguage } from "../context/LanguageContext";
 import { useToast } from "../context/Toast";
 import { ApiError, usersApi } from "../lib/api";
 import { dateTime, initials } from "../lib/format";
@@ -115,10 +116,10 @@ function UserCreateModal({ open, onClose }: { open: boolean; onClose: () => void
           <span className="label">Roles</span>
           <div className="grid gap-2 sm:grid-cols-2">
             {(rolesQuery.data ?? []).map((role) => (
-              <label key={role.code} className={clsx("flex cursor-pointer items-start gap-2 rounded-xl border p-3 text-xs transition", roles.includes(role.code) ? "border-accent-400 bg-cyan-50/60" : "border-line hover:bg-slate-50")}>
+              <label key={role.code} className={clsx("flex cursor-pointer items-start gap-2 rounded-xl border p-3 text-xs transition", roles.includes(role.code) ? "border-accent-400 bg-cyan-50/60 dark:bg-cyan-950/40" : "border-line hover:bg-slate-50 dark:hover:bg-white/[0.04]")}>
                 <input
                   type="checkbox"
-                  className="mt-0.5 h-4 w-4 rounded border-slate-300 text-accent-600"
+                  className="mt-0.5 h-4 w-4 rounded border-slate-300 dark:border-slate-600 text-accent-600"
                   checked={roles.includes(role.code)}
                   onChange={(event) => {
                     setRoles((current) =>
@@ -127,15 +128,15 @@ function UserCreateModal({ open, onClose }: { open: boolean; onClose: () => void
                   }}
                 />
                 <span>
-                  <span className="block font-semibold text-ink-900">{role.name}</span>
+                  <span className="block font-semibold text-ink-900 dark:text-slate-100">{role.name}</span>
                   <span className="text-[10px] text-slate-400">{role.code}</span>
                 </span>
               </label>
             ))}
           </div>
         </div>
-        <label className="flex items-center gap-2 text-xs text-slate-600">
-          <input type="checkbox" className="h-4 w-4 rounded border-slate-300 text-accent-600" checked={mustChange} onChange={(event) => setMustChange(event.target.checked)} />
+        <label className="flex items-center gap-2 text-xs text-slate-600 dark:text-slate-300">
+          <input type="checkbox" className="h-4 w-4 rounded border-slate-300 dark:border-slate-600 text-accent-600" checked={mustChange} onChange={(event) => setMustChange(event.target.checked)} />
           Exigir cambio de contraseña en el próximo ingreso
         </label>
       </div>
@@ -206,27 +207,27 @@ function UserEditModal({
           <span className="label">Roles</span>
           <div className="grid gap-2 sm:grid-cols-2">
             {(rolesQuery.data ?? []).map((role) => (
-              <label key={role.code} className={clsx("flex cursor-pointer items-center gap-2 rounded-xl border p-3 text-xs transition", roles.includes(role.code) ? "border-accent-400 bg-cyan-50/60" : "border-line hover:bg-slate-50")}>
+              <label key={role.code} className={clsx("flex cursor-pointer items-center gap-2 rounded-xl border p-3 text-xs transition", roles.includes(role.code) ? "border-accent-400 bg-cyan-50/60 dark:bg-cyan-950/40" : "border-line hover:bg-slate-50 dark:hover:bg-white/[0.04]")}>
                 <input
                   type="checkbox"
-                  className="h-4 w-4 rounded border-slate-300 text-accent-600"
+                  className="h-4 w-4 rounded border-slate-300 dark:border-slate-600 text-accent-600"
                   checked={roles.includes(role.code)}
                   onChange={(event) =>
                     setRoles((current) => event.target.checked ? [...current, role.code] : current.filter((code) => code !== role.code))
                   }
                 />
                 <span>
-                  <span className="block font-semibold text-ink-900">{role.name}</span>
+                  <span className="block font-semibold text-ink-900 dark:text-slate-100">{role.name}</span>
                   <span className="text-[10px] text-slate-400">{role.code}</span>
                 </span>
               </label>
             ))}
           </div>
         </div>
-        <label className="flex items-center gap-2 text-xs text-slate-600">
+        <label className="flex items-center gap-2 text-xs text-slate-600 dark:text-slate-300">
           <input
             type="checkbox"
-            className="h-4 w-4 rounded border-slate-300 text-accent-600"
+            className="h-4 w-4 rounded border-slate-300 dark:border-slate-600 text-accent-600"
             checked={active}
             disabled={user?.id === currentUser?.id}
             onChange={(event) => setActive(event.target.checked)}
@@ -279,8 +280,8 @@ function ResetPasswordModal({ user, onClose }: { user: UserAdmin | null; onClose
         <FormField label="Nueva contraseña temporal" required hint="Mínimo 12 caracteres y 3 tipos de caracteres.">
           <Input type="password" value={password} onChange={(event) => setPassword(event.target.value)} autoComplete="new-password" />
         </FormField>
-        <label className="flex items-center gap-2 text-xs text-slate-600">
-          <input type="checkbox" className="h-4 w-4 rounded border-slate-300 text-accent-600" checked={mustChange} onChange={(event) => setMustChange(event.target.checked)} />
+        <label className="flex items-center gap-2 text-xs text-slate-600 dark:text-slate-300">
+          <input type="checkbox" className="h-4 w-4 rounded border-slate-300 dark:border-slate-600 text-accent-600" checked={mustChange} onChange={(event) => setMustChange(event.target.checked)} />
           Exigir cambio en el próximo ingreso
         </label>
       </div>
@@ -290,6 +291,7 @@ function ResetPasswordModal({ user, onClose }: { user: UserAdmin | null; onClose
 
 export function UsersPage() {
   const { hasPermission, user: currentUser } = useAuth();
+  const { t } = useLanguage();
   const [search, setSearch] = useState("");
   const debouncedSearch = useDebouncedValue(search, 300);
   const [role, setRole] = useState("");
@@ -318,23 +320,26 @@ export function UsersPage() {
   return (
     <>
       <PageHeader
-        kicker="Control de acceso"
-        title="Usuarios y roles"
-        description="El RBAC se verifica en el backend en cada operación. Los accesos, cambios de rol y bloqueos quedan en la bitácora."
-        actions={canManage ? <Button icon={<Plus className="h-4 w-4" />} onClick={() => setCreateOpen(true)}>Crear usuario</Button> : undefined}
+        kicker={t("Control de acceso", "Access control")}
+        title={t("Usuarios y roles", "Users & Roles")}
+        description={t(
+          "El RBAC se verifica en el backend en cada operación. Los accesos, cambios de rol y bloqueos quedan en la bitácora.",
+          "RBAC is enforced on the backend for every operation. Sign-ins, role changes, and lockouts are recorded in the audit log.",
+        )}
+        actions={canManage ? <Button icon={<Plus className="h-4 w-4" />} onClick={() => setCreateOpen(true)}>{t("Crear usuario", "Create user")}</Button> : undefined}
       />
 
       <div className="card mb-5 p-3">
         <div className="grid gap-2.5 sm:grid-cols-3">
-          <SearchField value={search} onChange={(value) => { setSearch(value); setPage(1); }} placeholder="Buscar por nombre o correo…" />
+          <SearchField value={search} onChange={(value) => { setSearch(value); setPage(1); }} placeholder={t("Buscar por nombre o correo…", "Search by name or email…")} />
           <select className="select py-2 text-xs" value={role} onChange={(event) => { setRole(event.target.value); setPage(1); }}>
-            <option value="">Todos los roles</option>
+            <option value="">{t("Todos los roles", "All roles")}</option>
             {(rolesQuery.data ?? []).map((item) => <option key={item.code} value={item.code}>{item.name}</option>)}
           </select>
           <select className="select py-2 text-xs" value={active} onChange={(event) => { setActive(event.target.value); setPage(1); }}>
-            <option value="">Todos los estados</option>
-            <option value="true">Activos</option>
-            <option value="false">Inactivos</option>
+            <option value="">{t("Todos los estados", "All statuses")}</option>
+            <option value="true">{t("Activos", "Active")}</option>
+            <option value="false">{t("Inactivos", "Inactive")}</option>
           </select>
         </div>
       </div>
@@ -342,18 +347,18 @@ export function UsersPage() {
       {query.isLoading ? (
         <TableSkeleton rows={6} cols={6} />
       ) : query.isError ? (
-        <ErrorState message="No se pudieron consultar los usuarios." onRetry={() => void query.refetch()} />
+        <ErrorState message={t("No se pudieron consultar los usuarios.", "Unable to load users.")} onRetry={() => void query.refetch()} />
       ) : query.data?.items.length ? (
         <div className="table-shell">
           <div className="overflow-x-auto">
             <table className="data-table min-w-[860px]">
               <thead>
                 <tr>
-                  <th>Usuario</th>
-                  <th>Roles</th>
-                  <th>Estado</th>
-                  <th>Último acceso</th>
-                  <th>Creado</th>
+                  <th>{t("Usuario", "User")}</th>
+                  <th>{t("Roles", "Roles")}</th>
+                  <th>{t("Estado", "Status")}</th>
+                  <th>{t("Último acceso", "Last login")}</th>
+                  <th>{t("Creado", "Created")}</th>
                   <th />
                 </tr>
               </thead>
@@ -366,9 +371,9 @@ export function UsersPage() {
                           {initials(item.full_name)}
                         </span>
                         <div>
-                          <p className="text-xs font-semibold text-ink-900">
+                          <p className="text-xs font-semibold text-ink-900 dark:text-slate-100">
                             {item.full_name}
-                            {item.id === currentUser?.id && <span className="ml-1.5 text-[9px] font-normal text-slate-400">(usted)</span>}
+                            {item.id === currentUser?.id && <span className="ml-1.5 text-[9px] font-normal text-slate-400">{t("(usted)", "(you)")}</span>}
                           </p>
                           <p className="text-[10px] text-slate-400">{item.email}</p>
                         </div>
@@ -380,16 +385,16 @@ export function UsersPage() {
                       </div>
                     </td>
                     <td>
-                      <Badge tone={item.is_active ? "success" : "neutral"} dot>{item.is_active ? "Activo" : "Inactivo"}</Badge>
-                      {item.locked_until && <p className="mt-1 text-[9px] text-red-500">Bloqueado hasta {dateTime(item.locked_until)}</p>}
+                      <Badge tone={item.is_active ? "success" : "neutral"} dot>{item.is_active ? t("Activo", "Active") : t("Inactivo", "Inactive")}</Badge>
+                      {item.locked_until && <p className="mt-1 text-[9px] text-red-500">{t("Bloqueado hasta", "Locked until")} {dateTime(item.locked_until)}</p>}
                     </td>
-                    <td className="whitespace-nowrap text-xs text-slate-500">{item.last_login_at ? dateTime(item.last_login_at) : "Nunca"}</td>
+                    <td className="whitespace-nowrap text-xs text-slate-500">{item.last_login_at ? dateTime(item.last_login_at) : t("Nunca", "Never")}</td>
                     <td className="whitespace-nowrap text-xs text-slate-500">{dateTime(item.created_at)}</td>
                     <td>
                       {canManage && (
                         <div className="flex items-center gap-1">
-                          <button className="icon-btn" onClick={() => setEditUser(item)} aria-label="Editar usuario"><Pencil className="h-4 w-4" /></button>
-                          <button className="icon-btn" onClick={() => setResetUser(item)} aria-label="Restablecer contraseña"><KeyRound className="h-4 w-4" /></button>
+                          <button className="icon-btn" onClick={() => setEditUser(item)} aria-label={t("Editar usuario", "Edit user")}><Pencil className="h-4 w-4" /></button>
+                          <button className="icon-btn" onClick={() => setResetUser(item)} aria-label={t("Restablecer contraseña", "Reset password")}><KeyRound className="h-4 w-4" /></button>
                         </div>
                       )}
                     </td>
@@ -402,18 +407,24 @@ export function UsersPage() {
         </div>
       ) : (
         <div className="card">
-          <EmptyState icon={<UsersIcon className="h-5 w-5" />} title="Sin usuarios" description="No hay usuarios que coincidan con los filtros." />
+          <EmptyState icon={<UsersIcon className="h-5 w-5" />} title={t("Sin usuarios", "No users")} description={t("No hay usuarios que coincidan con los filtros.", "No users match the selected filters.")} />
         </div>
       )}
 
       <Card className="mt-5 grid gap-3 p-4 sm:grid-cols-2 lg:grid-cols-4">
         {(rolesQuery.data ?? []).map((item) => (
-          <div key={item.code} className="rounded-xl border border-line bg-slate-50/50 p-3">
+          <div key={item.code} className="rounded-xl border border-line bg-slate-50/50 dark:bg-ink-800/40 p-3">
             <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-500">
               <ShieldCheck className="h-3.5 w-3.5 text-accent-600" /> {item.name}
             </div>
             <p className="mt-1 text-[10px] leading-5 text-slate-400">
-              {item.code === "admin" ? "Control total de la organización." : item.code === "auditor" ? "Ejecuta auditorías y revisa propuestas." : item.code === "analyst" ? "Gestiona hallazgos y solicita IA." : "Solo consulta dashboards e informes."}
+              {item.code === "admin"
+                ? t("Control total de la organización.", "Full organization control.")
+                : item.code === "auditor"
+                  ? t("Ejecuta auditorías y revisa propuestas.", "Runs audits and reviews proposals.")
+                  : item.code === "analyst"
+                    ? t("Gestiona hallazgos y solicita IA.", "Manages findings and requests AI.")
+                    : t("Solo consulta dashboards e informes.", "Read-only access to dashboards and reports.")}
             </p>
           </div>
         ))}

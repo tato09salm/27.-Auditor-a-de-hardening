@@ -16,11 +16,13 @@ import {
   TableSkeleton,
 } from "../components/ui";
 import { useAuth } from "../context/AuthContext";
+import { useLanguage } from "../context/LanguageContext";
 import { auditsApi, serversApi } from "../lib/api";
 import { dateTime, percent, scoreTone } from "../lib/format";
 
 export function AuditsPage() {
   const { hasPermission } = useAuth();
+  const { t } = useLanguage();
   const navigate = useNavigate();
   const [page, setPage] = useState(1);
   const [status, setStatus] = useState("");
@@ -50,13 +52,16 @@ export function AuditsPage() {
   return (
     <>
       <PageHeader
-        kicker="Evidencia y resultados"
-        title="Auditorías"
-        description="Cada ejecución conserva su perfil, versión del benchmark y evidencia técnica. Los controles no evaluados nunca cuentan como aprobados."
+        kicker={t("Evidencia y resultados", "Evidence & results")}
+        title={t("Auditorías", "Audits")}
+        description={t(
+          "Cada ejecución conserva su perfil, versión del benchmark y evidencia técnica. Los controles no evaluados nunca cuentan como aprobados.",
+          "Each run preserves its profile, benchmark version, and technical evidence. Unevaluated controls never count as passed.",
+        )}
         actions={
           hasPermission("audits:execute") ? (
             <Button icon={<Play className="h-4 w-4" />} onClick={() => setStartOpen(true)}>
-              Nueva auditoría
+              {t("Nueva auditoría", "New audit")}
             </Button>
           ) : undefined
         }
@@ -71,9 +76,9 @@ export function AuditsPage() {
               setServerId(event.target.value);
               setPage(1);
             }}
-            aria-label="Servidor"
+            aria-label={t("Servidor", "Server")}
           >
-            <option value="">Todos los servidores</option>
+            <option value="">{t("Todos los servidores", "All servers")}</option>
             {(serversQuery.data?.items ?? []).map((server) => (
               <option key={server.id} value={server.id}>{server.name}</option>
             ))}
@@ -85,18 +90,18 @@ export function AuditsPage() {
               setStatus(event.target.value);
               setPage(1);
             }}
-            aria-label="Estado"
+            aria-label={t("Estado", "Status")}
           >
-            <option value="">Todos los estados</option>
-            <option value="completed">Completadas</option>
-            <option value="running">Ejecutando</option>
-            <option value="queued">En cola</option>
-            <option value="failed">Fallidas</option>
+            <option value="">{t("Todos los estados", "All statuses")}</option>
+            <option value="completed">{t("Completadas", "Completed")}</option>
+            <option value="running">{t("Ejecutando", "Running")}</option>
+            <option value="queued">{t("En cola", "Queued")}</option>
+            <option value="failed">{t("Fallidas", "Failed")}</option>
           </select>
           <div className="flex items-center justify-end text-[10px] text-slate-400">
             {(query.data?.items ?? []).some((run) => run.status === "running" || run.status === "queued")
-              ? "Actualización automática activa"
-              : "Histórico persistente en PostgreSQL"}
+              ? t("Actualización automática activa", "Auto-refresh active")
+              : t("Histórico persistente en PostgreSQL", "Persistent history in PostgreSQL")}
           </div>
         </div>
       </div>
@@ -104,20 +109,20 @@ export function AuditsPage() {
       {query.isLoading ? (
         <TableSkeleton rows={7} cols={6} />
       ) : query.isError ? (
-        <ErrorState message="No se pudo consultar el histórico." onRetry={() => void query.refetch()} />
+        <ErrorState message={t("No se pudo consultar el histórico.", "Unable to load audit history.")} onRetry={() => void query.refetch()} />
       ) : query.data?.items.length ? (
         <div className="table-shell">
           <div className="overflow-x-auto">
             <table className="data-table min-w-[940px]">
               <thead>
                 <tr>
-                  <th>Servidor</th>
-                  <th>Estado</th>
-                  <th>Cumplimiento</th>
-                  <th>Aprobados / fallos</th>
-                  <th>No evaluados</th>
-                  <th>Perfil</th>
-                  <th>Ejecutada</th>
+                  <th>{t("Servidor", "Server")}</th>
+                  <th>{t("Estado", "Status")}</th>
+                  <th>{t("Cumplimiento", "Compliance")}</th>
+                  <th>{t("Aprobados / fallos", "Passed / failed")}</th>
+                  <th>{t("No evaluados", "Not evaluated")}</th>
+                  <th>{t("Perfil", "Profile")}</th>
+                  <th>{t("Ejecutada", "Executed")}</th>
                   <th />
                 </tr>
               </thead>
@@ -126,8 +131,8 @@ export function AuditsPage() {
                   <tr key={run.id} className="clickable" onClick={() => navigate(`/audits/${run.id}`)}>
                     <td>
                       <div className="flex items-center gap-2">
-                        <span className="font-semibold text-ink-900">{run.server_name}</span>
-                        {run.is_simulated && <Badge tone="warning">Simulado</Badge>}
+                        <span className="font-semibold text-ink-900 dark:text-slate-100">{run.server_name}</span>
+                        {run.is_simulated && <Badge tone="warning">{t("Simulado", "Simulated")}</Badge>}
                       </div>
                       <p className="mt-0.5 text-[10px] text-slate-400">{run.server_hostname}</p>
                     </td>
@@ -136,9 +141,9 @@ export function AuditsPage() {
                       <span
                         className={clsx(
                           "text-sm font-bold tabular-nums",
-                          scoreTone(run.score) === "good" && "text-emerald-600",
-                          scoreTone(run.score) === "warn" && "text-amber-600",
-                          scoreTone(run.score) === "bad" && "text-red-600",
+                          scoreTone(run.score) === "good" && "text-emerald-600 dark:text-emerald-400",
+                          scoreTone(run.score) === "warn" && "text-amber-600 dark:text-amber-400",
+                          scoreTone(run.score) === "bad" && "text-red-600 dark:text-red-400",
                           run.score === null && "text-slate-400",
                         )}
                       >
@@ -146,13 +151,13 @@ export function AuditsPage() {
                       </span>
                     </td>
                     <td>
-                      <span className="text-emerald-600">{run.passed_count}</span>
-                      <span className="mx-1 text-slate-300">/</span>
-                      <span className="text-red-600">{run.failed_count}</span>
+                      <span className="text-emerald-600 dark:text-emerald-400">{run.passed_count}</span>
+                      <span className="mx-1 text-slate-300 dark:text-slate-600">/</span>
+                      <span className="text-red-600 dark:text-red-400">{run.failed_count}</span>
                     </td>
                     <td>
                       {run.not_evaluated_count ? (
-                        <span className="inline-flex items-center gap-1 text-xs font-semibold text-amber-600">
+                        <span className="inline-flex items-center gap-1 text-xs font-semibold text-amber-600 dark:text-amber-400">
                           <ShieldAlert className="h-3.5 w-3.5" /> {run.not_evaluated_count}
                         </span>
                       ) : (
@@ -176,12 +181,12 @@ export function AuditsPage() {
         <div className="card">
           <EmptyState
             icon={<Radar className="h-5 w-5" />}
-            title="Sin auditorías registradas"
-            description="Ejecute la primera auditoría autorizada para generar evidencia y puntuaciones."
+            title={t("Sin auditorías registradas", "No audits recorded")}
+            description={t("Ejecute la primera auditoría autorizada para generar evidencia y puntuaciones.", "Run your first authorized audit to generate evidence and scores.")}
             action={
               hasPermission("audits:execute") ? (
                 <Button icon={<Play className="h-4 w-4" />} onClick={() => setStartOpen(true)}>
-                  Nueva auditoría
+                  {t("Nueva auditoría", "New audit")}
                 </Button>
               ) : undefined
             }

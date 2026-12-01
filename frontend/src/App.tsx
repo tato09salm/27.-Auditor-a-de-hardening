@@ -5,6 +5,8 @@ import { BrowserRouter, Link, Route, Routes } from "react-router-dom";
 import { AppShell } from "./components/AppShell";
 import { Button } from "./components/ui";
 import { AuthProvider, useAuth } from "./context/AuthContext";
+import { LanguageProvider, useLanguage } from "./context/LanguageContext";
+import { ThemeProvider } from "./context/ThemeContext";
 import { ToastProvider } from "./context/Toast";
 import { queryClient } from "./lib/queryClient";
 import {
@@ -31,19 +33,24 @@ import { AuditLogPage } from "./pages/AuditLogPage";
 import { SettingsPage } from "./pages/SettingsPage";
 
 function ForbiddenPage() {
+  const { t } = useLanguage();
   return (
     <div className="mx-auto flex min-h-[50vh] max-w-lg flex-col items-center justify-center text-center">
-      <div className="flex h-14 w-14 items-center justify-center rounded-2xl border border-red-100 bg-red-50 text-red-600">
+      <div className="flex h-14 w-14 items-center justify-center rounded-2xl border border-red-100 bg-red-50 text-red-600 dark:border-red-900/50 dark:bg-red-950/50 dark:text-red-400">
         <ShieldOff className="h-6 w-6" />
       </div>
-      <h1 className="mt-5 text-xl font-bold text-ink-950">Acceso restringido</h1>
-      <p className="mt-2 text-sm leading-6 text-slate-500">
-        Su rol no posee el permiso necesario para consultar esta sección. La autorización se verifica
-        nuevamente en el backend.
+      <h1 className="mt-5 text-xl font-bold text-ink-950 dark:text-white">
+        {t("Acceso restringido", "Restricted access")}
+      </h1>
+      <p className="mt-2 text-sm leading-6 text-slate-500 dark:text-slate-400">
+        {t(
+          "Su rol no posee el permiso necesario para consultar esta sección. La autorización se verifica nuevamente en el backend.",
+          "Your role does not have the required permission to access this section. Authorization is enforced again on the backend.",
+        )}
       </p>
       <Link to="/" className="mt-6">
         <Button variant="secondary" icon={<ArrowLeft className="h-4 w-4" />}>
-          Volver al dashboard
+          {t("Volver al dashboard", "Back to dashboard")}
         </Button>
       </Link>
     </div>
@@ -51,13 +58,18 @@ function ForbiddenPage() {
 }
 
 function NotFoundPage() {
+  const { t } = useLanguage();
   return (
     <div className="mx-auto flex min-h-[50vh] max-w-lg flex-col items-center justify-center text-center">
-      <p className="text-5xl font-black tracking-tight text-slate-200">404</p>
-      <h1 className="mt-3 text-xl font-bold text-ink-950">Página no encontrada</h1>
-      <p className="mt-2 text-sm text-slate-500">La ruta solicitada no existe en la consola.</p>
+      <p className="text-5xl font-black tracking-tight text-slate-200 dark:text-slate-800">404</p>
+      <h1 className="mt-3 text-xl font-bold text-ink-950 dark:text-white">
+        {t("Página no encontrada", "Page not found")}
+      </h1>
+      <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">
+        {t("La ruta solicitada no existe en la consola.", "The requested route does not exist in the console.")}
+      </p>
       <Link to="/" className="mt-6">
-        <Button>Ir al dashboard</Button>
+        <Button>{t("Ir al dashboard", "Go to dashboard")}</Button>
       </Link>
     </div>
   );
@@ -204,14 +216,18 @@ function Root() {
 
 export default function App() {
   return (
-    <QueryClientProvider client={queryClient}>
-      <ToastProvider>
-        <AuthProvider>
-          <BrowserRouter>
-            <Root />
-          </BrowserRouter>
-        </AuthProvider>
-      </ToastProvider>
-    </QueryClientProvider>
+    <LanguageProvider>
+      <ThemeProvider>
+        <QueryClientProvider client={queryClient}>
+          <ToastProvider>
+            <AuthProvider>
+              <BrowserRouter>
+                <Root />
+              </BrowserRouter>
+            </AuthProvider>
+          </ToastProvider>
+        </QueryClientProvider>
+      </ThemeProvider>
+    </LanguageProvider>
   );
 }

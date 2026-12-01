@@ -1,0 +1,203 @@
+--- P0 [Normal] ---
+
+--- P1 [Normal] ---
+1. Figura del flujo de trabajo de la investigación del artículo científico
+--- P2 [Normal] ---
+Prompt empleado: «Elabora la figura del flujo de trabajo de la investigación del artículo científico adjunto en un diagrama de bloques».
+--- P3 [Normal] ---
+
+--- P4 [Normal] ---
+Gemini:
+--- P5 [Normal] ---
+
+--- P6 [Normal] ---
+Figura 1. Diagrama de bloques del flujo de trabajo de la plataforma CIS Hardening Auditor (generado con Gemini).
+--- P7 [Normal] ---
+ChatGPT:
+--- P8 [Normal] ---
+
+--- P9 [Normal] ---
+Kimi:
+--- P10 [Normal] ---
+
+--- P11 [Normal] ---
+Claude:
+--- P12 [Normal] ---
+
+--- P13 [Normal] ---
+Dola:
+--- P14 [Normal] ---
+
+--- P15 [Normal] ---
+Grok:
+--- P16 [Normal] ---
+
+--- P17 [Normal] ---
+2. Ecuaciones y fórmulas más importantes empleadas en el sistema
+--- P18 [Normal] ---
+Consulta: «Lista las ecuaciones o fórmulas más importantes empleadas en los cálculos de entrenamiento, validación cruzada y estimación de hiperparámetros y describe brevemente cada una de ellas».
+--- P19 [Normal] ---
+
+--- P20 [Normal] ---
+2.1. Cálculos del motor determinista de evaluación y scoring
+--- P21 [Normal] ---
+• Porcentaje de Cumplimiento Transparente (Scoring principal):
+--- P22 [Normal] ---
+
+--- P23 [Normal] ---
+Calcula la proporción de controles aprobados únicamente sobre los controles efectivamente evaluados (aprobados + incumplidos). Los controles No Aplicables (N/A) y No Evaluados se excluyen del denominador y se reportan por separado para evitar inflar artificialmente el cumplimiento. No equivale a una certificación CIS ni garantiza la seguridad integral del servidor.
+--- P24 [Normal] ---
+• Tasa de Cobertura Efectiva del Perfil:
+--- P25 [Normal] ---
+
+--- P26 [Normal] ---
+Mide la fracción del catálogo total de controles (14 controles iniciales en Ubuntu 22.04/24.04) que el parser conservador logró evaluar de forma concluyente, evidenciando explícitamente cuando existen controles no evaluados (por ejemplo, por directivas Include en SSH, PAM personalizado o contenedores sin systemd).
+--- P27 [Normal] ---
+• Brecha de Hardening (Tasa de Incumplimiento):
+--- P28 [Normal] ---
+
+--- P29 [Normal] ---
+Cuantifica el porcentaje de controles evaluados que generaron hallazgos abiertos con ciclo de vida (responsable, prioridad, fecha de vencimiento y cierre respaldado por reevaluación o justificación de administrador).
+--- P30 [Normal] ---
+2.2. Formulación criptográfica de seguridad e integridad
+--- P31 [Normal] ---
+• Verificación de Integridad de Reportes y Huella SSH (SHA-256):
+--- P32 [Normal] ---
+
+--- P33 [Normal] ---
+Genera una huella digital criptográfica de 256 bits tanto para autenticar la clave pública del host SSH antes de establecer la sesión (previniendo ataques MitM) como para emitir el checksum verificable de los reportes técnicos y ejecutivos (PDF, Word y Excel).
+--- P34 [Normal] ---
+• Cifrado Autenticado de Credenciales en Reposo (Fernet):
+--- P35 [Normal] ---
+
+--- P36 [Normal] ---
+Combina cifrado simétrico AES-128 en modo CBC con autenticación HMAC-SHA256 y sello temporal para almacenar credenciales SSH en PostgreSQL utilizando una clave externa (FERNET_KEY) separada de la base de datos.
+--- P37 [Normal] ---
+2.3. Inferencia del LLM local y estrategia de validación (sin entrenamiento ML)
+--- P38 [Normal] ---
+• Distribución de Probabilidad con Temperatura en el LLM Local (Ollama / llama3.1:8b):
+--- P39 [Normal] ---
+
+--- P40 [Normal] ---
+En la rama asistiva opcional (LangChain + Ollama), el modelo preentrenado genera propuestas de remediación en formato JSON validado controlando la aleatoriedad mediante la temperatura T sobre los logits z_t. Al no entrenarse modelos supervisados propios, no aplica validación cruzada k-fold ni optimización bayesiana (Optuna); en su lugar, la validación se garantiza mediante 18 pruebas automatizadas de backend (pytest), validación estricta de esquemas Pydantic v2, filtro de detección de comandos peligrosos y pruebas de fallo cerrado (anti-SSRF e indisponibilidad de Ollama).
+--- P41 [Normal] ---
+3. Parámetros iniciales de configuración, validación y control
+--- P42 [Normal] ---
+Solicitud: «Dame en una tabla los parámetros iniciales usados en el proceso de entrenamiento/ejecución, validación y estimación de parámetros, junto con una breve explicación técnica».
+--- P43 [Normal] ---
+3.1. Configuración global de la plataforma y motor de auditoría
+--- P44 [Normal] ---
+
+--- P45 [Normal] ---
+3.2. Parámetros operativos por módulo del sistema
+--- P46 [Normal] ---
+
+--- P47 [Normal] ---
+3.3. Estrategia de validación y calibración de parámetros
+--- P48 [Normal] ---
+1. Validación funcional automatizada (pytest): Se ejecutó la suite de pruebas unitarias e integración en backend/tests con resultado de 18 pruebas aprobadas (18 passed), cubriendo autenticación, RBAC, servidores, perfiles, motor SSH, scoring, hallazgos, IA, reportes, bitácora y automatización.
+2. Validación de seguridad y fallo cerrado: Se verificó el bloqueo anti-SSRF ante objetivos no autorizados, la validación de huella SHA-256, la protección append-only mediante trigger en PostgreSQL y el manejo controlado ante indisponibilidad de Ollama.
+3. Validación de artefactos e infraestructura: Se verificaron las firmas de archivo de los reportes PDF, Word y Excel, el build de producción de React 18 (15 vistas + login/setup/reset), la importación de los 4 workflows en n8n 2.8.4 y la validez de docker compose config.
+4. Calibración de parámetros (en lugar de hiperparámetros ML): Al no existir entrenamiento supervisado, la calibración se centra en ajustar políticas deterministas (umbrales y pesos de severidad por control CIS), límites de timeout/salida del conector Paramiko y restricciones del prompt/esquema JSON de Ollama para impedir recomendaciones inseguras.
+--- P49 [Normal] ---
+4. Evaluación de componentes/modelos, métricas, implementación y explicabilidad
+--- P50 [Normal] ---
+Solicitud: «Genera una tabla con los modelos/componentes de IA y auditoría evaluados, sus métricas calculadas, estado de verificación, implementación y explicaciones (interpretabilidad y explicabilidad)».
+--- P51 [Normal] ---
+4.1. Alcance y criterio de evaluación
+--- P52 [Normal] ---
+Dado que CIS Hardening Auditor no resuelve un problema de regresión continua (donde aplicarían R² o RMSE) ni de clasificación estadística supervisada (donde aplicarían F1-macro o ROC-AUC), su evaluación se centra en métricas de ingeniería de software, seguridad y auditoría: tasa de aprobación de pruebas automatizadas, verificación de integridad de artefactos, transparencia del scoring determinista, comportamiento de fallo cerrado y nivel de explicabilidad trazable hacia CIS Benchmarks.
+--- P53 [Normal] ---
+4.2. Tabla comparativa de componentes y modelos evaluados
+--- P54 [Normal] ---
+
+--- P55 [Normal] ---
+4.3. Implementación técnica e interpretabilidad / explicabilidad (XAI)
+--- P56 [Normal] ---
+
+--- P57 [Normal] ---
+4.4. Decisiones deliberadas y limitaciones conocidas
+--- P58 [Normal] ---
+• Alcance del sistema operativo y parser: Verificado en Ubuntu 22.04/24.04 con OpenSSH y APT. Configuraciones con directivas Include, PAM personalizado o contenedores sin systemd pueden quedar como no evaluadas.
+• Entorno de pruebas SSH e IA: No se dispuso de un host SSH real ni de generación real con Ollama en el entorno de verificación; sí se probaron el bloqueo anti-SSRF, el fallo cerrado y la ruta controlada de indisponibilidad de IA.
+• Exclusión deliberada de OpenSCAP en v1: Se evitó su complejidad de perfiles y dependencias para priorizar un MVP agentless interpretable, dejando abierta su integración futura como conector adicional.
+• Escalabilidad y privilegios: El rate limiting en memoria y el worker en proceso son adecuados para una sola instancia; en despliegues con múltiples réplicas se recomienda Redis y una cola dedicada (Celery/RQ), además de restringir privilegios de superusuario sobre el trigger de la bitácora y almacenar copias externas.
+--- P59 [Normal] ---
+5. Selección de la revista científica recomendada
+--- P60 [Normal] ---
+Considerando el enfoque aplicado de CIS Hardening Auditor —ciberseguridad defensiva, auditoría continua agentless para PYMES, cumplimiento trazable basado en CIS Benchmarks, arquitectura web reproducible e integración responsable de LLM local— se presentan revistas indexadas en Scopus (priorizando Q3 y acceso abierto) con alta compatibilidad temática:
+--- P61 [Normal] ---
+
+--- P62 [Normal] ---
+*Nota: Los cuartiles SJR y políticas de APC corresponden a los reportes de referencia más recientes; se recomienda verificar la vigencia del cuartil y la guía de autores directamente en el portal oficial de cada revista y en SCImago antes del envío.
+
+=== TABLE 0 (1x1) ===
+PRÁCTICA CALIFICADA — SEMANA 14 CIS Hardening Auditor: Flujo de Trabajo, Formulación Matemática, Parámetros, Evaluación y Selección de Revista Estudiante: Lopez Malca, Stiven Adrian Proyecto: CIS Hardening Auditor (Plataforma web agentless de auditoría continua Linux / CIS Benchmarks) Repositorio: https://github.com/tato09salm/27.-Auditor-a-de-hardening
+
+=== TABLE 1 (1x1) ===
+Nota metodológica para la publicación oficial: Al implementar la figura definitivamente en el artículo científico, se debe eliminar el título superior incrustado dentro de la imagen y colocarlo únicamente como pie de figura (caption) según las normas de la revista seleccionada.
+
+=== TABLE 2 (1x1) ===
+[Espacio reservado — Insertar aquí la figura generada por ChatGPT] Prompt sugerido: «Elabora la figura del flujo de trabajo de la investigación del artículo científico adjunto en un diagrama de bloques».
+
+=== TABLE 3 (1x1) ===
+[Espacio reservado — Insertar aquí la figura generada por Kimi] Prompt sugerido: «Elabora la figura del flujo de trabajo de la investigación del artículo científico adjunto en un diagrama de bloques».
+
+=== TABLE 4 (1x1) ===
+[Espacio reservado — Insertar aquí la figura generada por Claude] Prompt sugerido: «Elabora la figura del flujo de trabajo de la investigación del artículo científico adjunto en un diagrama de bloques».
+
+=== TABLE 5 (1x1) ===
+[Espacio reservado — Insertar aquí la figura generada por Dola] Prompt sugerido: «Elabora la figura del flujo de trabajo de la investigación del artículo científico adjunto en un diagrama de bloques».
+
+=== TABLE 6 (1x1) ===
+[Espacio reservado — Insertar aquí la figura generada por Grok] Prompt sugerido: «Elabora la figura del flujo de trabajo de la investigación del artículo científico adjunto en un diagrama de bloques».
+
+=== TABLE 7 (1x1) ===
+Aclaración arquitectónica de CIS Hardening Auditor: A diferencia de los sistemas basados en entrenamiento supervisado de Machine Learning (como Random Forest o XGBoost con validación cruzada anidada y búsqueda de hiperparámetros con Optuna), CIS Hardening Auditor implementa un motor determinista de auditoría de configuración (14 controles iniciales de Ubuntu/Linux) complementado por un módulo opcional de IA generativa local preentrenada (LangChain + Ollama llama3.1:8b, sin reentrenamiento ni herramientas de ejecución). Por rigor científico, a continuación se documentan las fórmulas matemáticas reales que rigen el scoring transparente, la cobertura, la integridad criptográfica y la inferencia controlada del LLM.
+
+=== TABLE 8 (10x3) ===
+Parámetro / Configuración | Valor inicial / defecto | Breve explicación técnica
+Catálogo inicial de controles | 14 controles (Ubuntu 22.04/24.04) | Controles verificables de OpenSSH y APT contrastados con CIS Ubuntu Linux 22.04 LTS v1.0.0; los controles internos se etiquetan explícitamente como tales.
+Modo de ejecución SSH | Agentless / Solo lectura (Paramiko) | Ejecución no interactiva de comandos estáticos con límites de tiempo (timeouts) y salida acotada; jamás modifica configuraciones del servidor.
+Autenticación de host SSH | Huella SHA-256 obligatoria | Verifica la huella criptográfica del servidor antes de aceptar la conexión y aplica bloqueo anti-SSRF con fallo cerrado.
+Cifrado de credenciales | Fernet (FERNET_KEY externa) | Cifra las credenciales SSH antes de persistirlas en PostgreSQL 17, manteniendo la clave fuera de la base de datos.
+Persistencia y migraciones | PostgreSQL 17 (23 tablas, 2 migraciones) | Modelo relacional en SQLAlchemy 2 + Alembic con evidencia en JSONB y bitácora append-only protegida por trigger.
+Primer arranque y acceso | Sin credenciales predeterminadas | El administrador y la organización se crean en la pantalla de setup; autenticación con JWT, RBAC y rate limiting en memoria.
+Programación n8n (Workflow A) | Cada 15 minutos (API Key limitada) | Dispara POST /automation/audits/run-due mediante HTTP Header Auth; toda la lógica y validaciones residen en FastAPI.
+Modelo IA local (Opcional) | Ollama llama3.1:8b (perfil ai) | Integración opcional con LangChain sin herramientas de ejecución, salida JSON validada y revisión humana obligatoria.
+Puertos locales / Docker | SPA 8080 · API 8000 · n8n 5678 | Despliegue reproducible con Docker Compose y proxy Nginx con cabeceras de seguridad (en producción: HTTPS y COOKIE_SECURE=true).
+
+=== TABLE 9 (8x4) ===
+Módulo | Parámetro clave | Configuración inicial | Función en la auditoría
+Motor SSH (Paramiko) | Comandos / Timeouts / Salida | Estáticos, no interactivos, acotados | Previene ejecución arbitraria, bloqueos de sesión y desbordamiento de memoria.
+Parser de Configuración | Criterio de evaluación | Conservador (fail-closed) | Marca como 'No evaluado' casos ambiguos (Include, PAM personalizado, sin systemd).
+Motor de Scoring | Fórmula de cumplimiento | Aprobados / (Aprobados + Incumplidos) | Garantiza transparencia al excluir N/A y No evaluados del denominador.
+Gestión de Hallazgos | Regla de cierre | Reevaluación o justificación admin | Mantiene trazabilidad completa (responsable, prioridad, vencimiento, eventos).
+Módulo IA (LangChain) | Esquema y seguridad | JSON validado + filtro comandos | Detecta comandos peligrosos en propuestas y bloquea cualquier ejecución automática.
+Reportes Locales | Formatos e integridad | PDF, DOCX, XLSX + SHA-256 | Generación sin servicios externos (ReportLab, python-docx, openpyxl) con aviso de simulación.
+Orquestación (n8n) | Workflows A, B, C, D | 4 flujos importados (n8n 2.8.4) | A: auditoría c/15 min; B: propuestas IA; C: alertas persistentes; D: reportes por lote.
+
+=== TABLE 10 (7x5) ===
+Componente / Modelo | Tipo | Métrica / Evidencia verificada | Estado de entrega | Tiempo / Operación
+Motor Determinista CIS (14 controles) | Reglas estáticas (Solo lectura) | Scoring: Aprob./(Aprob.+Incumpl.); 14 controles Ubuntu 22.04/24.04 contrastados | Conector implementado y anti-SSRF probado (sin host SSH real en entorno) | Acotado por timeouts SSH; worker en proceso
+Módulo IA (LangChain + Ollama llama3.1:8b) | LLM generativo local (Opcional) | Salida JSON validada + detección de comandos peligrosos | Integración opcional; ruta de indisponibilidad probada (sin IA real generada) | Inferencia local asíncrona bajo demanda
+Backend FastAPI + PostgreSQL 17 | API REST + Persistencia | 18/18 pruebas backend aprobadas (pytest); 23 tablas y 2 migraciones Alembic | Aprobado y operativo (auth, RBAC, bitácora append-only) | Respuesta síncrona API; rate limit en memoria
+Motor de Reportes (PDF / DOCX / XLSX) | Generación documental local | Firma de archivo verificada + checksum SHA-256 + aviso de datos simulados | Verificado en los 3 formatos (técnicos y ejecutivos) | Generación local sin servicios externos
+Orquestación n8n (Workflows A–D) | Automatización por endpoints | 4/4 workflows importados correctamente en n8n 2.8.4 | Operativo mediante API Keys con alcance limitado | Ciclo programado cada 15 min (Workflow A)
+Frontend React 18 + Docker Compose | SPA + Infraestructura | Build de producción correcto (15 vistas + login/setup/reset); docker compose config válido | Verificado y listo para despliegue reproducible | Dashboard alimentado 100% por PostgreSQL
+
+=== TABLE 11 (5x3) ===
+Componente | Implementación técnica reportada | Interpretabilidad / Explicabilidad y Control Humano
+Motor de Auditoría SSH y Controles | Python 3.11 + Paramiko + FastAPI. Comandos estáticos sin OpenSCAP en v1; parser conservador para OpenSSH y APT. | Explicabilidad determinista al 100%: cada control guarda su evidencia cruda en JSONB, su referencia exacta a CIS Ubuntu 22.04 LTS v1.0.0 (o etiqueta de control interno) y su criterio de aprobación.
+Módulo de Recomendaciones IA | LangChain + Ollama (llama3.1:8b) con validación estricta Pydantic v2 y detector de comandos peligrosos. | Explicabilidad asistiva en lenguaje natural estructurado en JSON. La IA carece de herramientas de ejecución, no conecta a servidores y toda propuesta exige revisión humana obligatoria.
+Gestión de Hallazgos y Bitácora | PostgreSQL 17 + SQLAlchemy 2 + trigger append-only en tabla de auditoría. | Trazabilidad completa del ciclo de vida del hallazgo (creación, responsable, vencimiento, eventos y cierre validado), auditable sin posibilidad de alteración silenciosa desde la aplicación.
+Reportes y Dashboard | ReportLab (PDF), python-docx (Word), openpyxl (Excel); React 18 + TypeScript + Recharts. | Separación explícita entre controles aprobados, incumplidos, N/A y no evaluados. Incluye checksum SHA-256 y advertencia visible cuando se usan datos simulados.
+
+=== TABLE 12 (7x5) ===
+Revista científica | País / Editorial | Indexación y Cuartil* | Acceso Abierto / APC | Adecuación a CIS Hardening Auditor
+Applied Cybersecurity & Internet Governance | Polonia (NASK National Research Institute) | Scopus (Q3 SJR) | Sí (OA) / Sin costo (APC $0) | Muy alta: enfoque directo en ciberseguridad aplicada, gestión de riesgos, cumplimiento y gobierno técnico.
+Revista Científica de Sistemas e Informática (RCSI) | Perú (Univ. Nacional de San Martín) | Scopus (Q3) y DOAJ | Sí (OA) / Sin costo (APC $0) | Muy alta: acepta manuscritos en español e inglés; cubre ingeniería de sistemas, seguridad informática y aplicaciones web.
+South African Computer Journal (SACJ) | Sudáfrica (SAICSIT) | Scopus (Q3) | Sí (OA) / ZAR 6 000 (exonerable) | Alta: orientada a ingeniería de software aplicada, sistemas de información y herramientas auditables.
+Journal of Information and Communication Technology (JICT) | Malasia (Universiti Utara Malaysia) | Scopus (Q3) / WoS ESCI | Sí (OA) / Sin APC | Alta: ideal si se enfatiza la gestión de TI, automatización con n8n y auditoría continua para PYMES.
+Bulletin of Electrical Engineering and Informatics (BEEI) | Indonesia (IAES) | Scopus (Q3) | Sí (OA) / APC baja | Media-alta: publica soluciones de seguridad de sistemas, plataformas web y automatización de controles.
+TELKOMNIKA (Telecommunication Computing Electronics and Control) | Indonesia (Univ. Ahmad Dahlan) | Scopus (Q3) | Sí (OA) / APC baja (~150 USD) | Media-alta: acepta trabajos de seguridad en infraestructura Linux, redes y arquitecturas asistidas por IA.

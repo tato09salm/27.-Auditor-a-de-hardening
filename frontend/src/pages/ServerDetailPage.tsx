@@ -167,7 +167,7 @@ export function ServerDetailPage() {
           <ArrowLeft className="h-3.5 w-3.5" /> Servidores
         </Link>
         <span>/</span>
-        <span className="font-semibold text-slate-600">{server.name}</span>
+        <span className="font-semibold text-slate-600 dark:text-slate-300">{server.name}</span>
       </div>
 
       <div className="mb-6 flex flex-col gap-4 xl:flex-row xl:items-start xl:justify-between">
@@ -176,15 +176,15 @@ export function ServerDetailPage() {
             className={clsx(
               "flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border",
               server.is_simulated
-                ? "border-amber-200 bg-amber-50 text-amber-600"
-                : "border-line bg-white text-slate-500 shadow-card",
+                ? "border-amber-200 dark:border-amber-800/70 bg-amber-50 dark:bg-amber-950/50 text-amber-600"
+                : "border-line bg-white dark:bg-ink-900 text-slate-500 shadow-card",
             )}
           >
             <ServerIcon className="h-6 w-6" />
           </div>
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
-              <h1 className="truncate text-2xl font-bold tracking-tight text-ink-950 sm:text-3xl">{server.name}</h1>
+              <h1 className="truncate text-2xl font-bold tracking-tight text-ink-950 dark:text-white sm:text-3xl">{server.name}</h1>
               <ServerStatusBadge status={server.status} />
               {server.is_simulated && <Badge tone="warning">Simulado</Badge>}
               {!server.authorization_confirmed && <Badge tone="danger">Sin autorización</Badge>}
@@ -259,7 +259,7 @@ export function ServerDetailPage() {
             <div className="flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
               <div>
                 <p className="section-kicker">Última evaluación</p>
-                <h2 className="mt-1 text-lg font-bold text-ink-950">
+                <h2 className="mt-1 text-lg font-bold text-ink-950 dark:text-white">
                   {latestRun ? latestRun.profile_name : "Sin auditorías"}
                 </h2>
                 <p className="mt-1 text-xs leading-5 text-slate-500">
@@ -283,7 +283,7 @@ export function ServerDetailPage() {
                 <div className="space-y-2 text-xs">
                   <div>
                     <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Hallazgos activos</p>
-                    <p className="mt-0.5 text-lg font-bold text-ink-900">{server.active_findings}</p>
+                    <p className="mt-0.5 text-lg font-bold text-ink-900 dark:text-slate-100">{server.active_findings}</p>
                   </div>
                   <div>
                     <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Críticos / altos</p>
@@ -305,13 +305,13 @@ export function ServerDetailPage() {
                   ].map(([label, value]) => (
                     <div key={String(label)}>
                       <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">{label}</p>
-                      <p className="mt-0.5 text-sm font-bold tabular-nums text-ink-900">{value}</p>
+                      <p className="mt-0.5 text-sm font-bold tabular-nums text-ink-900 dark:text-slate-100">{value}</p>
                     </div>
                   ))}
                 </div>
                 <Link
                   to={`/audits/${latestRun.id}`}
-                  className="mt-4 inline-flex items-center gap-1 text-xs font-semibold text-accent-700 hover:underline"
+                  className="mt-4 inline-flex items-center gap-1 text-xs font-semibold text-accent-700 dark:text-accent-400 hover:underline"
                 >
                   Ver evidencia completa <ChevronRight className="h-3.5 w-3.5" />
                 </Link>
@@ -326,7 +326,7 @@ export function ServerDetailPage() {
                 description="Resultados guardados con su perfil y versión del benchmark."
                 action={
                   <button
-                    className="text-[11px] font-semibold text-accent-700 hover:underline"
+                    className="text-[11px] font-semibold text-accent-700 dark:text-accent-400 hover:underline"
                     onClick={() => void auditsQuery.refetch()}
                   >
                     Actualizar
@@ -384,7 +384,7 @@ export function ServerDetailPage() {
           <Card className="overflow-hidden">
             <div className="flex items-center justify-between p-5 pb-2">
               <SectionHeader title="Hallazgos activos" description="Incumplimientos con seguimiento abierto." />
-              <Link to={`/findings?server_id=${server.id}`} className="text-[11px] font-semibold text-accent-700 hover:underline">
+              <Link to={`/findings?server_id=${server.id}`} className="text-[11px] font-semibold text-accent-700 dark:text-accent-400 hover:underline">
                 Ver todos
               </Link>
             </div>
@@ -406,7 +406,7 @@ export function ServerDetailPage() {
                     {findingsQuery.data.items.map((finding) => (
                       <tr key={finding.id} className="clickable" onClick={() => navigate(`/findings/${finding.id}`)}>
                         <td>
-                          <p className="max-w-[320px] truncate text-xs font-semibold text-ink-900">{finding.title}</p>
+                          <p className="max-w-[320px] truncate text-xs font-semibold text-ink-900 dark:text-slate-100">{finding.title}</p>
                           <p className="mt-0.5 text-[10px] text-slate-400">{finding.cis_reference ?? finding.control_code}</p>
                         </td>
                         <td><SeverityBadge severity={finding.severity} /></td>
@@ -426,7 +426,7 @@ export function ServerDetailPage() {
           {server.notes && (
             <Card className="p-5">
               <SectionHeader title="Notas del servidor" />
-              <p className="mt-3 whitespace-pre-wrap text-xs leading-6 text-slate-600">{server.notes}</p>
+              <p className="mt-3 whitespace-pre-wrap text-xs leading-6 text-slate-600 dark:text-slate-300">{server.notes}</p>
             </Card>
           )}
         </div>
@@ -445,11 +445,11 @@ export function ServerDetailPage() {
               <KeyValue label="Actualizado">{shortDate(server.updated_at)}</KeyValue>
             </dl>
             {server.host_key_fingerprint && (
-              <div className="mt-4 rounded-xl border border-line bg-slate-50/60 p-3">
+              <div className="mt-4 rounded-xl border border-line bg-slate-50/60 dark:bg-ink-800/50 p-3">
                 <p className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-400">
                   <Fingerprint className="h-3.5 w-3.5" /> Huella SSH fijada
                 </p>
-                <p className="mt-1 break-all font-mono text-[10px] leading-5 text-slate-600">{server.host_key_fingerprint}</p>
+                <p className="mt-1 break-all font-mono text-[10px] leading-5 text-slate-600 dark:text-slate-300">{server.host_key_fingerprint}</p>
                 <div className="mt-2"><CopyButton value={server.host_key_fingerprint} /></div>
               </div>
             )}
@@ -466,7 +466,7 @@ export function ServerDetailPage() {
                     <ShieldOff className="h-5 w-5 text-red-500" />
                   )}
                   <div>
-                    <p className="text-xs font-semibold text-ink-900">
+                    <p className="text-xs font-semibold text-ink-900 dark:text-slate-100">
                       {server.authorization_confirmed ? "Autorizado" : "No autorizado"}
                     </p>
                     <p className="text-[10px] text-slate-400">
@@ -492,7 +492,7 @@ export function ServerDetailPage() {
                 <div className="flex items-center gap-2.5">
                   <KeyRound className="h-5 w-5 text-slate-500" />
                   <div>
-                    <p className="text-xs font-semibold text-ink-900">Credencial SSH</p>
+                    <p className="text-xs font-semibold text-ink-900 dark:text-slate-100">Credencial SSH</p>
                     <p className="text-[10px] text-slate-400">
                       {server.connection_method === "simulated"
                         ? "No aplica: conector simulado"
@@ -523,7 +523,7 @@ export function ServerDetailPage() {
                   <WifiOff className="h-5 w-5 text-slate-400" />
                 )}
                 <div className="min-w-0">
-                  <p className="text-xs font-semibold text-ink-900">Conectividad</p>
+                  <p className="text-xs font-semibold text-ink-900 dark:text-slate-100">Conectividad</p>
                   <p className="truncate text-[10px] text-slate-400" title={server.connectivity_status ?? undefined}>
                     {server.connectivity_status ?? "Aún no comprobada"}
                   </p>
@@ -592,10 +592,10 @@ export function ServerDetailPage() {
           {!server.authorization_confirmed && !server.is_simulated && !server.credential_configured && (
             <Alert tone="warning">Configure la credencial SSH antes de autorizar el servidor.</Alert>
           )}
-          <label className="flex items-start gap-2.5 text-xs leading-5 text-slate-600">
+          <label className="flex items-start gap-2.5 text-xs leading-5 text-slate-600 dark:text-slate-300">
             <input
               type="checkbox"
-              className="mt-0.5 h-4 w-4 rounded border-slate-300 text-accent-600"
+              className="mt-0.5 h-4 w-4 rounded border-slate-300 dark:border-slate-600 text-accent-600"
               checked={allowPrivate}
               onChange={(event) => setAllowPrivate(event.target.checked)}
             />

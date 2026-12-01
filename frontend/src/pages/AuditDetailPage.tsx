@@ -59,7 +59,7 @@ function CheckRow({ check }: { check: Check }) {
         <td>
           <div className="flex items-center gap-2">
             <span className="font-mono text-[10px] font-bold text-slate-400">{check.control_code}</span>
-            <span className="text-xs font-semibold text-ink-900">{check.control_title}</span>
+            <span className="text-xs font-semibold text-ink-900 dark:text-slate-100">{check.control_title}</span>
           </div>
           <p className="mt-0.5 text-[10px] text-slate-400">
             {check.cis_reference ? `CIS ${check.cis_reference}` : "Control interno"} · {check.category}
@@ -67,24 +67,24 @@ function CheckRow({ check }: { check: Check }) {
         </td>
         <td><SeverityBadge severity={check.severity} /></td>
         <td><CheckStatusBadge status={check.status} /></td>
-        <td className="max-w-[320px] text-xs text-slate-600">{check.observed_value ?? "—"}</td>
+        <td className="max-w-[320px] text-xs text-slate-600 dark:text-slate-300">{check.observed_value ?? "—"}</td>
       </tr>
       {open && (
         <tr>
-          <td colSpan={5} className="!bg-slate-50/70 !px-5 !py-5">
+          <td colSpan={5} className="!bg-slate-50/70 dark:bg-ink-800/60 !px-5 !py-5">
             <div className="grid gap-4 lg:grid-cols-2">
               <div>
                 <p className="mb-2 text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400">Resultado observado</p>
-                <p className="text-xs leading-6 text-slate-700">{check.observed_value ?? "Sin observación."}</p>
+                <p className="text-xs leading-6 text-slate-700 dark:text-slate-200">{check.observed_value ?? "Sin observación."}</p>
                 {check.error_message && (
                   <Alert tone="warning" className="mt-3" title="Error de evaluación">
                     {check.error_message}
                   </Alert>
                 )}
                 <p className="mb-2 mt-4 text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400">Guía de corrección de referencia</p>
-                <p className="text-xs leading-6 text-slate-600">{check.remediation_guidance}</p>
+                <p className="text-xs leading-6 text-slate-600 dark:text-slate-300">{check.remediation_guidance}</p>
                 {check.mapping_notes && (
-                  <p className="mt-3 rounded-lg border border-line bg-white p-2.5 text-[10px] leading-5 text-slate-500">
+                  <p className="mt-3 rounded-lg border border-line bg-white dark:bg-ink-900 p-2.5 text-[10px] leading-5 text-slate-500">
                     <span className="font-bold">Mapeo:</span> {check.mapping_notes}
                   </p>
                 )}
@@ -97,13 +97,13 @@ function CheckRow({ check }: { check: Check }) {
                   {stdout || stderr ? (
                     <EvidenceValue value={stdout || stderr} />
                   ) : (
-                    <div className="rounded-xl border border-dashed border-line bg-white p-4 text-xs text-slate-400">
+                    <div className="rounded-xl border border-dashed border-line bg-white dark:bg-ink-900 p-4 text-xs text-slate-400">
                       Sin salida registrada para este control.
                     </div>
                   )}
                 </div>
                 {check.command_executed && (
-                  <details className="rounded-xl border border-line bg-white p-3">
+                  <details className="rounded-xl border border-line bg-white dark:bg-ink-900 p-3">
                     <summary className="cursor-pointer text-[10px] font-bold uppercase tracking-wider text-slate-500">
                       Comando ejecutado (solo lectura)
                     </summary>
@@ -112,7 +112,7 @@ function CheckRow({ check }: { check: Check }) {
                     </pre>
                   </details>
                 )}
-                <details className="rounded-xl border border-line bg-white p-3">
+                <details className="rounded-xl border border-line bg-white dark:bg-ink-900 p-3">
                   <summary className="cursor-pointer text-[10px] font-bold uppercase tracking-wider text-slate-500">
                     Evidencia estructurada
                   </summary>
@@ -179,13 +179,13 @@ export function AuditDetailPage() {
           <ArrowLeft className="h-3.5 w-3.5" /> Auditorías
         </Link>
         <span>/</span>
-        <span className="font-mono font-semibold text-slate-600">{run.id.slice(0, 8)}</span>
+        <span className="font-mono font-semibold text-slate-600 dark:text-slate-300">{run.id.slice(0, 8)}</span>
       </div>
 
       <div className="mb-6 flex flex-col gap-4 xl:flex-row xl:items-start xl:justify-between">
         <div>
           <div className="flex flex-wrap items-center gap-2">
-            <h1 className="text-2xl font-bold tracking-tight text-ink-950 sm:text-3xl">
+            <h1 className="text-2xl font-bold tracking-tight text-ink-950 dark:text-white sm:text-3xl">
               {run.server_name ?? "Servidor"}
             </h1>
             <RunStatusBadge status={run.status} />
@@ -282,9 +282,9 @@ export function AuditDetailPage() {
               { label: "No aplicables", value: run.not_applicable_count, icon: <Info className="h-4 w-4 text-slate-400" /> },
               { label: "No evaluados", value: run.not_evaluated_count, icon: <AlertTriangle className="h-4 w-4 text-amber-500" /> },
             ].map((item) => (
-              <div key={item.label} className="rounded-xl border border-line bg-slate-50/60 p-3">
+              <div key={item.label} className="rounded-xl border border-line bg-slate-50/60 dark:bg-ink-800/50 p-3">
                 <div className="flex items-center gap-1.5">{item.icon}<span className="text-[10px] font-semibold text-slate-500">{item.label}</span></div>
-                <p className="mt-1.5 text-xl font-bold tabular-nums text-ink-950">{item.value}</p>
+                <p className="mt-1.5 text-xl font-bold tabular-nums text-ink-950 dark:text-white">{item.value}</p>
               </div>
             ))}
           </div>
@@ -302,11 +302,11 @@ export function AuditDetailPage() {
           <div className="mt-5 grid gap-4 sm:grid-cols-3">
             <div className="rounded-xl border border-line p-4">
               <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Controles del perfil</p>
-              <p className="mt-1.5 text-2xl font-bold text-ink-950">{run.total_controls}</p>
+              <p className="mt-1.5 text-2xl font-bold text-ink-950 dark:text-white">{run.total_controls}</p>
             </div>
             <div className="rounded-xl border border-line p-4">
               <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Hallazgos creados</p>
-              <p className="mt-1.5 text-2xl font-bold text-ink-950">{run.findings_created}</p>
+              <p className="mt-1.5 text-2xl font-bold text-ink-950 dark:text-white">{run.findings_created}</p>
             </div>
             <div className="rounded-xl border border-line p-4">
               <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Hallazgos resueltos</p>
@@ -321,7 +321,7 @@ export function AuditDetailPage() {
                   {(run.summary as { failed_controls: { title: string; severity: string; code: string }[] }).failed_controls
                     .slice(0, 8)
                     .map((item) => (
-                      <span key={item.code} className="rounded-lg border border-line bg-slate-50 px-2 py-1 text-[10px] font-medium text-slate-600">
+                      <span key={item.code} className="rounded-lg border border-line bg-slate-50 dark:bg-ink-800/60 px-2 py-1 text-[10px] font-medium text-slate-600 dark:text-slate-300">
                         {item.title}
                       </span>
                     ))}
@@ -329,7 +329,7 @@ export function AuditDetailPage() {
               </div>
             )}
           {limitations.length > 0 && (
-            <div className="mt-5 rounded-xl border border-amber-100 bg-amber-50/50 p-3.5">
+            <div className="mt-5 rounded-xl border border-amber-100 bg-amber-50/50 dark:bg-amber-950/35 p-3.5">
               <p className="text-[10px] font-bold uppercase tracking-wider text-amber-700">Limitaciones de la evaluación</p>
               <ul className="mt-2 space-y-1 text-[10px] leading-5 text-amber-800/80">
                 {limitations.map((item) => <li key={item}>• {item}</li>)}

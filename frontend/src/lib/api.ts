@@ -414,6 +414,52 @@ export const settingsApi = {
   },
 };
 
+export interface ChatHistoryEntry {
+  role: "user" | "assistant";
+  text: string;
+}
+
+export interface ChatResponsePayload {
+  reply: string;
+  transcript?: string | null;
+  audio_base64?: string | null;
+  audio_mime?: string | null;
+  model?: string | null;
+  tts_provider?: string | null;
+}
+
+export interface ChatbotStatusPayload {
+  gemini_configured: boolean;
+  elevenlabs_configured: boolean;
+  model: string;
+  voice_id: string;
+}
+
+export const chatbotApi = {
+  status(): Promise<ChatbotStatusPayload> {
+    return apiRequest("/chatbot/status");
+  },
+  sendMessage(payload: {
+    message: string;
+    language: "es" | "en";
+    with_voice: boolean;
+    history: ChatHistoryEntry[];
+  }): Promise<ChatResponsePayload> {
+    return apiRequest("/chatbot/message", { method: "POST", body: payload });
+  },
+  sendVoice(
+    audioBlob: Blob,
+    options: { language: "es" | "en"; with_voice: boolean; history: ChatHistoryEntry[] },
+  ): Promise<ChatResponsePayload> {
+    const form = new FormData();
+    form.append("audio", audioBlob, "voice.webm");
+    form.append("language", options.language);
+    form.append("with_voice", String(options.with_voice));
+    form.append("history", JSON.stringify(options.history));
+    return apiRequest("/chatbot/voice", { method: "POST", body: form });
+  },
+};
+
 function query(params: Record<string, string | number | boolean | undefined>): string {
   const search = new URLSearchParams();
   for (const [key, value] of Object.entries(params)) {
