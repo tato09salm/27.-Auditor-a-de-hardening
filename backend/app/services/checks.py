@@ -103,6 +103,11 @@ def _kv_equals(output: str, key: str) -> str | None:
     return match.group(1).strip().lower().strip("\"'") if match else None
 
 
+def _active_text(text: str) -> str:
+    lines = (ln.split("#", 1)[0].strip() for ln in text.splitlines())
+    return "\n".join(ln for ln in lines if ln)
+
+
 def _sshd_present(output: str) -> bool | None:
     if "__SSHD__=1" in output:
         return True
@@ -205,9 +210,10 @@ def eval_ssh_password_auth(result: CommandResult, config: dict[str, Any]) -> Eva
 
 def eval_password_quality(result: CommandResult, config: dict[str, Any]) -> Evaluation:
     minimum = int(config.get("minlen", 14))
-    has_conf = "__PWCONF__=1" in result.stdout
-    minlen_value = _kv_equals(result.stdout, "minlen")
-    pam_present = bool(re.search(r"pam_(pwquality|cracklib)", result.stdout, re.I))
+    text = _active_text(result.stdout)
+    has_conf = "__PWCONF__=1" in text
+    minlen_value = _kv_equals(text, "minlen")
+    pam_present = bool(re.search(r"pam_(pwquality|cracklib)", text, re.I))
     if not has_conf:
         return Evaluation(
             CheckStatus.FAILED,
@@ -230,7 +236,7 @@ def eval_password_quality(result: CommandResult, config: dict[str, Any]) -> Eval
 
 
 def eval_account_lockout(result: CommandResult, config: dict[str, Any]) -> Evaluation:
-    text = result.stdout
+    text = _active_text(result.stdout)
     has_faillock = bool(re.search(r"pam_faillock", text, re.I))
     deny_raw = _kv_equals(text, "deny")
     unlock_raw = _kv_equals(text, "unlock_time")
@@ -327,7 +333,18 @@ def eval_shadow_permissions(result: CommandResult, config: dict[str, Any]) -> Ev
             error=result.stderr[:500],
         )
     mode, owner, group = target_line[0], target_line[1], target_line[2]
-    allowed_modes = set(config.get("allowed_modes", ["640", "600", "400"]))
+    try:
+        mode = f"{int(mode, 8):03o}"
+        allowed_modes = {
+            f"{int(str(value), 8):03o}"
+            for value in config.get("allowed_modes", ["640", "600", "400"])
+        }
+    except ValueError:
+        return Evaluation(
+            CheckStatus.FAILED,
+            f"/etc/shadow contiene un modo octal inválido: {mode}.",
+            {"mode": mode, "owner": owner, "group": group},
+        )
     allowed_groups = {config.get("group", "shadow"), "root"}
     passed = (
         mode in allowed_modes

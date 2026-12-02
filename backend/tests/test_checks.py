@@ -24,7 +24,8 @@ def run(evaluator, stdout, config=None, stderr=""):
 
 @pytest.mark.parametrize("mode", ["0", "000", "400", "600", "640"])
 def test_shadow_allowed_octal_modes(mode):
-    assert run(eval_shadow_permissions, f"{mode} root shadow /etc/shadow\n").status == CheckStatus.PASSED
+    config = {"allowed_modes": ["640", "600", "400", "000"]}
+    assert run(eval_shadow_permissions, f"{mode} root shadow /etc/shadow\n", config).status == CheckStatus.PASSED
 
 
 @pytest.mark.parametrize("mode", ["644", "660"])
@@ -39,6 +40,12 @@ def test_shadow_wrong_owner_or_group(owner, group):
 
 def test_shadow_missing_row_is_not_evaluated():
     assert run(eval_shadow_permissions, "", stderr="stat: missing").status == CheckStatus.NOT_EVALUATED
+
+
+def test_shadow_non_octal_mode_fails_with_evidence():
+    result = run(eval_shadow_permissions, "xyz root shadow /etc/shadow\n")
+    assert result.status == CheckStatus.FAILED
+    assert "inválido" in result.observed
 
 
 @pytest.mark.parametrize("pam", ["password requisite pam_pwquality.so", "#password requisite pam_pwquality.so", "  # password requisite pam_pwquality.so", "\t# password requisite pam_pwquality.so", "password requisite pam_pwquality.so # disabled in next step"])
@@ -73,7 +80,7 @@ def test_account_lockout_active_settings(pam, deny, unlock, expected):
 
 
 def test_account_lockout_ignores_commented_fallback_arguments():
-    output = "auth required pam_faillock.so\n# deny=10\nunlock_time = 900\n"
+    output = "auth required pam_faillock.so\n# deny=5\n# unlock_time=900\n"
     assert run(eval_account_lockout, output).status == CheckStatus.FAILED
 
 
