@@ -36,3 +36,11 @@ Fecha: 2026-12-02
 6. Revisar referencias y la correspondencia CIS Ubuntu 22.04/24.04 en fuente oficial. El manuscrito no deja marcadores TODO; el informe registra esta tarea pendiente.
 
 No se modificaron `Articulo_ES.docx`, los documentos previos del autor ni los scripts anteriores de formato. Los artículos nuevos permanecen en la raíz de `final/`; el experimento no se reejecutó.
+
+## Tarea E — Arnés SSH de laboratorio
+
+- Se añadió `experimento/scripts/run_real_host.py`, que importa el `SSHConnector` real, `CONTROLS` y `run_check`, y permite los modos `unprivileged` y `sudo`. No inicia FastAPI/PostgreSQL. El bypass de `validate_audit_target` está limitado al proceso del arnés de laboratorio; la comprobación anti-SSRF del producto no se tocó.
+- La clave SSH negociada se compara con la huella fijada antes de enviar comandos. La contraseña procede solo de `CIS_SSH_PASSWORD` o `getpass`; se redacta de stdout/stderr, evidencia y CSV y no se guarda. Sudo envuelve el comando multilínea completo con `sudo -n bash -c` y `shlex.quote`.
+- La salida por etiqueta registra un CSV por control y evidencia JSONL con las salidas de cada comando, incluida la versión de `/etc/os-release`. Etiquetas existentes requieren `--overwrite`. Se añadió la plantilla de 14 controles para anotación manual independiente.
+- Verificación de esta tarea: 7 pruebas nuevas con conector falso y suite completa **73 passed, 79 warnings**. No se ejecutó `run_real_host.py` contra un host. No se modificó `.gitignore`: los secretos solo se leen desde el entorno o `getpass`, y el `.gitignore` existente ya excluye `.env`, claves PEM y `.key`; las salidas del arnés permanecen versionables.
+- La tarea se registra en un único commit local en `SW_DIR`; sin push.
