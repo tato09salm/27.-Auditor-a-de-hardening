@@ -1,0 +1,10 @@
+cff-version: 1.2.0
+message: "Cite el software usando este registro; complete los campos TODO antes de publicar."
+title: "CIS Hardening Auditor"
+version: "0.2.0"
+type: software
+authors:
+  - family-names: "TODO-VERIFICAR"
+    given-names: "TODO-VERIFICAR"
+repository-code: "TODO-URL-DEL-REPOSITORIO"
+doi: "TODO-DOI-ZENODO"

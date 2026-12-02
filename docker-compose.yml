@@ -2,7 +2,7 @@ name: cis-hardening-auditor
 
 services:
   db:
-    image: postgres:17-alpine
+    image: postgres:17.7-alpine
     restart: unless-stopped
     environment:
       POSTGRES_DB: ${DB_NAME:-27auditoria}

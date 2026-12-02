@@ -1,0 +1,10 @@
+{
+  "title": "CIS Hardening Auditor",
+  "upload_type": "software",
+  "description": "TODO-VERIFICAR: complete autores, resumen definitivo y versión archivada antes de depositar.",
+  "version": "0.2.0",
+  "creators": [
+    {"name": "TODO-VERIFICAR"}
+  ],
+  "license": "TODO-DECIDIR"
+}

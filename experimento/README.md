@@ -35,3 +35,22 @@ Resultados **obtenidos ejecutando el motor real del proyecto** (`checks.py` con 
 
 ## Regenerar
 `PYTHONPATH=<proyecto>/backend python3 scripts/build_dataset.py <salida>` (requiere root, Linux con overlayfs/unshare y las dependencias del backend; ≈ 90 s).
+
+## Reproducción controlada v0.2
+
+La ejecución completa requiere Linux, `unshare -m`, overlayfs, `bash`, permisos para crear un namespace de montaje y Python 3.11 o posterior con dependencias del backend. Algunas distribuciones requieren habilitar user namespaces; si se usa `sudo`, conservar el `PYTHONPATH` explícitamente. El experimento no debe sustituirse con un dataset sintético generado a mano.
+
+Desde la raíz del repositorio, ejecute `make reproducir`. La salida queda en `experimento/resultados_v0.2/`; las tablas y figuras se generan desde esos CSV. El flujo toma aproximadamente 90 segundos para el dataset, más unos 30 segundos para bootstrap y análisis en un equipo de escritorio. El tiempo real depende del host, overlayfs y permisos.
+
+Comandos equivalentes:
+
+```sh
+PYTHONPATH=backend python3 experimento/scripts/build_dataset.py experimento/resultados_v0.2
+python3 docs/scripts/analyze.py --experiment-dir experimento/resultados_v0.2
+python3 docs/scripts/bootstrap_by_host.py --source experimento/resultados_v0.2/check_results.csv --output docs/tablas/metricas_bootstrap_v0.2.json
+python3 docs/scripts/analizar_exclusiones.py --source experimento/resultados_v0.2/check_results.csv --output docs/tablas/exclusiones_v0.2.json
+python3 docs/scripts/analizar_latencia_shim.py experimento/resultados_v0.2
+python3 docs/scripts/regresion_v01_v02.py --v02 experimento/resultados_v0.2/check_results.csv
+```
+
+El generador conserva semilla 20261104, 40 hosts y 6 rondas. El bootstrap usa semilla 42 y 10.000 réplicas. La salida instrumentada `shim_invocations.jsonl` permite atribuir las llamadas emuladas por control; la latencia resultante describe el arnés de `unshare`/`bash` y esos procesos auxiliares, no el rendimiento aislado del evaluador del motor. No se validaron un conector SSH real ni elevación con `sudo`.

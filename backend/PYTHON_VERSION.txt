@@ -1,0 +1,1 @@
+Python 3.12.10 (Windows, lockfile limpio; la versión Linux del experimento queda pendiente de registrar al ejecutarlo).

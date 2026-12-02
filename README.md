@@ -161,6 +161,12 @@ Los 14 controles, su referencia CIS (cuando existe), límites del parser y crite
 están documentados en [docs/CONTROLS.md](docs/CONTROLS.md). El alcance validado es Ubuntu 22.04/24.04
 con OpenSSH y APT; el motor no modifica configuraciones.
 
+## Reproducir el experimento del artículo
+
+La reproducción de la evaluación requiere Linux con `unshare -m`, overlayfs y permisos de namespace de montaje. Desde la raíz del repositorio, ejecute `make reproducir`; la guía de [experimento](experimento/README.md) lista los comandos, semillas, salidas y requisitos. El conjunto baseline v0.1 se conserva en `experimento/baseline_v0.1/`.
+
+El experimento usa un conector local de namespace y emula algunas herramientas de sistema. El conector SSH real y la ejecución con `sudo` no fueron validados; los resultados no representan servidores reales.
+
 ## Estructura del repositorio
 
 ```text
