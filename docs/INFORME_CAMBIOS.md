@@ -44,3 +44,11 @@ No se modificaron `Articulo_ES.docx`, los documentos previos del autor ni los sc
 - La salida por etiqueta registra un CSV por control y evidencia JSONL con las salidas de cada comando, incluida la versión de `/etc/os-release`. Etiquetas existentes requieren `--overwrite`. Se añadió la plantilla de 14 controles para anotación manual independiente.
 - Verificación de esta tarea: 7 pruebas nuevas con conector falso y suite completa **73 passed, 79 warnings**. No se ejecutó `run_real_host.py` contra un host. No se modificó `.gitignore`: los secretos solo se leen desde el entorno o `getpass`, y el `.gitignore` existente ya excluye `.env`, claves PEM y `.key`; las salidas del arnés permanecen versionables.
 - La tarea se registra en un único commit local en `SW_DIR`; sin push.
+
+## Tarea F — Política efectiva para FW-DEFAULT
+
+- Hallazgo informado desde un host real Ubuntu 24.04: `ufw status` inactivo y `iptables -S INPUT` con `-P INPUT ACCEPT`, mientras `/etc/default/ufw` declaraba `DEFAULT_INPUT_POLICY=DROP`. El criterio anterior podía marcar PASS leyendo solo la configuración; era un falso positivo.
+- El comando de `FW-DEFAULT` ahora recolecta `ufw status verbose`, `iptables -S INPUT` y los dos `DEFAULT_*` configurados bajo marcadores. El evaluador usa `Default (incoming)` de UFW si está activo; si está inactivo usa la política efectiva de INPUT. Configuración estática solo informativa. Sin evidencia parseable, devuelve FAIL con “No se puede demostrar la política efectiva de entrada”; si UFW no está instalado conserva N/A.
+- `FW-ENABLED` no cambió. GOOD/BAD de la fixture simulada conservan sus veredictos PASS/FAIL con el formato de salida nuevo. No se modificó el oráculo/dataset ni los resultados sintéticos guardados; no se ejecutó el experimento ni host alguno, y `experimento/real_vm/` quedó intacto.
+- Se actualizaron los criterios en `CONTROLS.md`, Apéndice A Markdown/CSV, catálogo, CSV de publicación, fuente del artículo e informe técnico. Este último reconoce el test parametrizado existente para FW-ENABLED/FW-DEFAULT y los nuevos casos dedicados de FW-DEFAULT.
+- Suite completa: **80 passed, 79 warnings**. Los datos de `experimento/real_vm/` no se incluyeron ni modificaron. Cierre con un único commit local; sin push.

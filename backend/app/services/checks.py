@@ -44,7 +44,15 @@ fi"""
 
 FIREWALL_DEFAULT = r"""if command -v ufw >/dev/null 2>&1; then
   echo '__UFW__=1';
+  echo '__UFW_STATUS_BEGIN__';
+  ufw status verbose 2>/dev/null || true;
+  echo '__UFW_STATUS_END__';
+  echo '__IPTABLES_INPUT_BEGIN__';
+  iptables -S INPUT 2>/dev/null || true;
+  echo '__IPTABLES_INPUT_END__';
+  echo '__UFW_CONFIG_BEGIN__';
   grep -Eis '^[[:space:]]*DEFAULT_(INPUT|FORWARD)_POLICY[[:space:]]*=' /etc/default/ufw 2>/dev/null || true;
+  echo '__UFW_CONFIG_END__';
 else
   echo '__UFW__=0';
 fi"""
@@ -290,13 +298,82 @@ def eval_firewall_default(result: CommandResult, config: dict[str, Any]) -> Eval
             CheckStatus.NOT_APPLICABLE,
             "UFW no está instalado; la política por defecto de UFW no aplica.",
         )
-    incoming = _kv_equals(result.stdout, "DEFAULT_INPUT_POLICY")
-    forward = _kv_equals(result.stdout, "DEFAULT_FORWARD_POLICY")
-    passed = incoming in {"drop", "reject"}
+
+    def marker_block(text: str, start: str, end: str) -> str:
+        match = re.search(rf"(?s){re.escape(start)}\s*(.*?)\s*{re.escape(end)}", text)
+        return match.group(1) if match else ""
+
+    status_output = marker_block(
+        result.stdout, "__UFW_STATUS_BEGIN__", "__UFW_STATUS_END__"
+    )
+    iptables_output = marker_block(
+        result.stdout, "__IPTABLES_INPUT_BEGIN__", "__IPTABLES_INPUT_END__"
+    )
+    configured_input = _kv_equals(result.stdout, "DEFAULT_INPUT_POLICY")
+    configured_forward = _kv_equals(result.stdout, "DEFAULT_FORWARD_POLICY")
+    status_match = re.search(r"(?im)^\s*Status:\s*(active|inactive)\s*$", status_output)
+    status = status_match.group(1).lower() if status_match else None
+
+    source: str | None = None
+    effective: str | None = None
+    if status == "active":
+        source = "ufw"
+        default_match = re.search(r"(?im)^\s*Default:\s*(.*?)\s*$", status_output)
+        incoming_match = (
+            re.search(r"(?i)\b(deny|reject|allow)\s*\(\s*incoming\s*\)", default_match.group(1))
+            if default_match
+            else None
+        )
+        effective = incoming_match.group(1).lower() if incoming_match else None
+        determined = effective is not None
+        passed = effective in {"deny", "reject"}
+    elif status == "inactive":
+        source = "iptables"
+        for line in iptables_output.splitlines():
+            policy_match = re.match(r"^\s*-P\s+INPUT\s+(ACCEPT|DROP|REJECT)\b", line, re.I)
+            if policy_match:
+                effective = policy_match.group(1).lower()
+                break
+        determined = effective is not None
+        passed = effective in {"drop", "reject"}
+    else:
+        determined = False
+        passed = False
+
+    configured = (
+        f"DEFAULT_INPUT_POLICY={configured_input or 'no definida'}; "
+        f"DEFAULT_FORWARD_POLICY={configured_forward or 'no definida'} (informativo)"
+    )
+    if not determined:
+        message = "No se puede demostrar la política efectiva de entrada"
+        observed = f"{message}. Fuente=indeterminada; {configured}."
+        return Evaluation(
+            CheckStatus.FAILED,
+            observed,
+            {
+                "source": "indeterminada",
+                "ufw_status": status,
+                "effective_policy": None,
+                "configured_input": configured_input,
+                "configured_forward": configured_forward,
+            },
+            error=message,
+        )
+
+    observed = (
+        f"Fuente={source}; estado UFW={status}; política efectiva de entrada={effective}; "
+        f"{configured}."
+    )
     return Evaluation(
         CheckStatus.PASSED if passed else CheckStatus.FAILED,
-        f"Política entrante por defecto = {incoming or 'no definida'}.",
-        {"incoming": incoming, "forward": forward},
+        observed,
+        {
+            "source": source,
+            "ufw_status": status,
+            "effective_policy": effective,
+            "configured_input": configured_input,
+            "configured_forward": configured_forward,
+        },
     )
 
 

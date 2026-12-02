@@ -29,7 +29,7 @@ por CIS**.
 | `AUTH-PWQUALITY` | 5.4.1 | Requisitos de complejidad de contraseñas | Alta | 1 | Oficial | `minlen >= 14` y `pam_pwquality` presente |
 | `AUTH-FAILLOCK` | 5.4.2 | Bloqueo por intentos fallidos | Alta | 1 | Oficial | `pam_faillock`, `deny <= 5`, `unlock_time >= 900` |
 | `FW-ENABLED` | 3.5.1.3 | Firewall UFW habilitado | Alta | 1 | Oficial | Servicio activo, habilitado y `ENABLED=yes` |
-| `FW-DEFAULT` | 3.5.1.7 | Política por defecto: denegar entrada | Alta | 1 | Oficial | `DEFAULT_INPUT_POLICY=DROP/REJECT` |
+| `FW-DEFAULT` | 3.5.1.7 | Política efectiva de entrada: denegar/rechazar | Alta | 1 | Oficial | UFW activo: `ufw status verbose`; inactivo: `iptables -S INPUT` |
 | `UPDATES` | 1.9 | Actualizaciones y parches instalados | Alta | 1 | Oficial / preliminar | `apt-get -s upgrade`; exige 0 paquetes pendientes |
 | `SHADOW-PERMS` | 6.1.5 | Permisos restrictivos sobre `/etc/shadow` | Alta | 1 | Oficial | Modo 640/600/400 y propietario root |
 | `LOGGING` | 4.2.2.2 | rsyslog habilitado y activo | Media | 1 | Oficial | Servicio activo, habilitado e instalado |
@@ -86,7 +86,13 @@ por CIS**.
 
 ### 2.8 `FW-DEFAULT`
 
-- **Requisito:** `DEFAULT_INPUT_POLICY` en `DROP` o `REJECT`.
+- **Requisito efectivo:** con `Status: active`, el campo `Default` de `ufw status verbose` debe
+  declarar `deny (incoming)` o `reject (incoming)`. Si UFW está inactivo, `iptables -S INPUT` debe
+  devolver una política `-P INPUT DROP` o `-P INPUT REJECT`.
+- **Dato informativo:** `DEFAULT_INPUT_POLICY` y `DEFAULT_FORWARD_POLICY` de `/etc/default/ufw` se
+  registran como configuración, pero nunca bastan para aprobar.
+- **Sin evidencia efectiva:** una salida ausente, no parseable o inaccesible (por ejemplo, sin
+  privilegios) produce **fallido** con “No se puede demostrar la política efectiva de entrada”.
 - **Decisión:** si UFW no está instalado, el control queda **no aplicable**; `FW-ENABLED` ya refleja
   el fallo.
 - **Limitación:** no evalúa reglas por puerto ni IPv6 por separado.

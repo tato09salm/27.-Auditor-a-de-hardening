@@ -293,16 +293,23 @@ CONTROLS: list[dict[str, Any]] = [
         "code": "FW-DEFAULT",
         "cis_reference": "3.5.1.7",
         "title": "Política por defecto del firewall: denegar entrada",
-        "description": "UFW debe aplicar una política por defecto de denegación para tráfico entrante.",
-        "rationale": "Una política deny reduce servicios alcanzables por error.",
+        "description": (
+            "La política efectiva de entrada debe ser deny/reject si UFW está activo; "
+            "si UFW está inactivo, la política efectiva de la cadena INPUT debe ser DROP/REJECT."
+        ),
+        "rationale": (
+            "Una política configurada en un archivo no demuestra que esté aplicada; "
+            "la política efectiva reduce servicios alcanzables por error."
+        ),
         "severity": Severity.HIGH,
         "category": "Firewall",
         "cis_level": "Level 1 - Server",
         "check_key": "firewall_default_deny",
         "config": {"incoming": "deny"},
         "remediation_guidance": (
-            "Establecer 'ufw default deny incoming' y 'ufw default allow outgoing' "
-            "después de revisar las reglas explícitas de servicios."
+            "Establecer 'ufw default deny incoming' y 'ufw default allow outgoing', "
+            "revisar las reglas y activar UFW cuando corresponda. Verificar 'ufw status verbose'; "
+            "si UFW permanece inactivo, comprobar la política efectiva con 'iptables -S INPUT'."
         ),
         "references": [
             _ref("CIS Ubuntu Linux 22.04 LTS Benchmark v1.0.0, control 3.5.1.7", CIS_SOURCE)

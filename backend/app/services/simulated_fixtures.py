@@ -24,7 +24,13 @@ GOOD: dict[str, str] = {
     ),
     "firewall_enabled": "__UFW__=1\nenabled\nactive\nENABLED=yes\n",
     "firewall_default_deny": (
-        "__UFW__=1\nDEFAULT_INPUT_POLICY=\"DROP\"\nDEFAULT_FORWARD_POLICY=\"DROP\"\n"
+        "__UFW__=1\n"
+        "__UFW_STATUS_BEGIN__\nStatus: active\n"
+        "Default: deny (incoming), allow (outgoing), disabled (routed)\n"
+        "__UFW_STATUS_END__\n__IPTABLES_INPUT_BEGIN__\n-P INPUT ACCEPT\n"
+        "__IPTABLES_INPUT_END__\n__UFW_CONFIG_BEGIN__\n"
+        "DEFAULT_INPUT_POLICY=\"DROP\"\nDEFAULT_FORWARD_POLICY=\"DROP\"\n"
+        "__UFW_CONFIG_END__\n"
     ),
     "pending_updates": "__PENDING__=0\n",
     "shadow_permissions": (
@@ -54,7 +60,13 @@ BAD: dict[str, str] = {
     "account_lockout": "auth required pam_unix.so\naccount required pam_unix.so\n",
     "firewall_enabled": "__UFW__=1\nenabled\nactive\nENABLED=yes\n",
     "firewall_default_deny": (
-        "__UFW__=1\nDEFAULT_INPUT_POLICY=\"ACCEPT\"\nDEFAULT_FORWARD_POLICY=\"DROP\"\n"
+        "__UFW__=1\n"
+        "__UFW_STATUS_BEGIN__\nStatus: active\n"
+        "Default: allow (incoming), allow (outgoing), disabled (routed)\n"
+        "__UFW_STATUS_END__\n__IPTABLES_INPUT_BEGIN__\n-P INPUT ACCEPT\n"
+        "__IPTABLES_INPUT_END__\n__UFW_CONFIG_BEGIN__\n"
+        "DEFAULT_INPUT_POLICY=\"ACCEPT\"\nDEFAULT_FORWARD_POLICY=\"DROP\"\n"
+        "__UFW_CONFIG_END__\n"
     ),
     "pending_updates": "__PENDING__=3\n",
     "shadow_permissions": (

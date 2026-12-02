@@ -11,6 +11,7 @@ from app.services.checks import (
     eval_ssh_max_auth_tries, eval_ssh_password_auth, eval_ssh_root_login,
     eval_unnecessary_services,
 )
+from app.services.simulated_fixtures import fixture_for
 
 
 @pytest.fixture(scope="session", autouse=True)
@@ -20,6 +21,25 @@ def database():
 
 def run(evaluator, stdout, config=None, stderr=""):
     return evaluator(CommandResult(0, stdout, stderr, 1), config or {})
+
+
+def fw_default_output(status="inactive", ufw_default="deny", iptables="DROP", configured="DROP"):
+    defaults = (
+        f"Default: {ufw_default} (incoming), allow (outgoing), disabled (routed)\n"
+        if ufw_default
+        else ""
+    )
+    chain = f"-P INPUT {iptables}\n" if iptables else ""
+    config = f'DEFAULT_INPUT_POLICY="{configured}"\n' if configured else ""
+    return (
+        "__UFW__=1\n__UFW_STATUS_BEGIN__\n"
+        f"Status: {status}\n{defaults}"
+        "__UFW_STATUS_END__\n__IPTABLES_INPUT_BEGIN__\n"
+        f"{chain}"
+        "__IPTABLES_INPUT_END__\n__UFW_CONFIG_BEGIN__\n"
+        f"{config}"
+        "__UFW_CONFIG_END__\n"
+    )
 
 
 @pytest.mark.parametrize("mode", ["0", "000", "400", "600", "640"])
@@ -90,7 +110,7 @@ def test_account_lockout_ignores_commented_fallback_arguments():
     (eval_ssh_empty_passwords, "__SSHD__=1\npermitemptypasswords no", "__SSHD__=1\npermitemptypasswords yes", "__SSHD__=0"),
     (eval_ssh_password_auth, "__SSHD__=1\npasswordauthentication no\npubkeyauthentication yes", "__SSHD__=1\npasswordauthentication yes", "__SSHD__=0"),
     (eval_firewall_enabled, "__UFW__=1\nENABLED=yes\nenabled\nactive", "__UFW__=0", None),
-    (eval_firewall_default, "__UFW__=1\nDEFAULT_INPUT_POLICY=DROP", "__UFW__=1\nDEFAULT_INPUT_POLICY=ACCEPT", "__UFW__=0"),
+    (eval_firewall_default, fw_default_output("active", "deny", "ACCEPT", "DROP"), fw_default_output("active", "allow", "ACCEPT", "ACCEPT"), "__UFW__=0"),
     (eval_pending_updates, "__PENDING__=0", "__PENDING__=2", "__APT__=0"),
     (eval_logging_enabled, "enabled\nactive\n/usr/sbin/rsyslogd", "disabled\ninactive", None),
     (eval_auditd_enabled, "enabled\nactive\n/usr/sbin/auditctl", "disabled\ninactive", None),
@@ -118,3 +138,56 @@ def test_aslr_empty_and_services_empty_are_not_evaluated():
 
 def test_updates_missing_apt_is_not_applicable():
     assert run(eval_pending_updates, "__APT__=0").status == CheckStatus.NOT_APPLICABLE
+
+
+def test_firewall_default_real_host_false_positive_is_rejected():
+    output = fw_default_output("inactive", "deny", "ACCEPT", "DROP")
+    result = run(eval_firewall_default, output)
+    assert result.status == CheckStatus.FAILED
+    assert "Fuente=iptables" in result.observed
+    assert "política efectiva de entrada=accept" in result.observed
+    assert "DEFAULT_INPUT_POLICY=drop" in result.observed
+
+
+def test_firewall_default_active_ufw_with_deny_incoming_passes():
+    result = run(eval_firewall_default, fw_default_output("active", "deny", "ACCEPT", "DROP"))
+    assert result.status == CheckStatus.PASSED
+    assert "Fuente=ufw" in result.observed
+    assert "política efectiva de entrada=deny" in result.observed
+
+
+def test_firewall_default_active_ufw_with_allow_incoming_fails():
+    result = run(eval_firewall_default, fw_default_output("active", "allow", "DROP", "DROP"))
+    assert result.status == CheckStatus.FAILED
+    assert "política efectiva de entrada=allow" in result.observed
+
+
+def test_firewall_default_inactive_uses_iptables_drop():
+    result = run(eval_firewall_default, fw_default_output("inactive", "deny", "DROP", "DROP"))
+    assert result.status == CheckStatus.PASSED
+    assert "Fuente=iptables" in result.observed
+
+
+def test_firewall_default_unprivileged_or_unparseable_output_fails_closed():
+    output = (
+        "__UFW__=1\n__UFW_STATUS_BEGIN__\n"
+        "ERROR: You need to be root to run this script\n"
+        "__UFW_STATUS_END__\n__IPTABLES_INPUT_BEGIN__\n"
+        "__IPTABLES_INPUT_END__\n__UFW_CONFIG_BEGIN__\n"
+        "DEFAULT_INPUT_POLICY=DROP\n__UFW_CONFIG_END__\n"
+    )
+    result = run(eval_firewall_default, output)
+    assert result.status == CheckStatus.FAILED
+    assert result.observed.startswith("No se puede demostrar la política efectiva de entrada")
+    assert result.error == "No se puede demostrar la política efectiva de entrada"
+
+
+def test_firewall_default_ufw_missing_is_not_applicable():
+    assert run(eval_firewall_default, "__UFW__=0\n").status == CheckStatus.NOT_APPLICABLE
+
+
+def test_simulated_firewall_default_good_bad_verdicts_are_unchanged():
+    good, _ = fixture_for("firewall_default_deny", True)
+    bad, _ = fixture_for("firewall_default_deny", False)
+    assert run(eval_firewall_default, good).status == CheckStatus.PASSED
+    assert run(eval_firewall_default, bad).status == CheckStatus.FAILED
