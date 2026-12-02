@@ -306,15 +306,21 @@ class NamespaceConnector:
         'export PATH="$HD/bin:$PATH" HOST_STATE="$HD/state.json" && exec bash -c "$CHECK_CMD"'
     )
 
-    def __init__(self, hdir: Path, offline: bool, timeout_keys: set[str]) -> None:
+    def __init__(self, hdir: Path, offline: bool, timeout_keys: set[str], round_number: int) -> None:
         self.hdir, self.offline, self.timeout_keys = hdir, offline, timeout_keys
+        self.round_number = round_number
 
     def run_command(self, command: str, check_key: str | None = None) -> CommandResult:
         if self.offline:
             raise AuditConnectionError("No fue posible conectar por SSH. Verifique IP, puerto, firewall y conectividad.")
         if check_key in self.timeout_keys:
             raise AuditConnectionError("La comprobación excedió el tiempo máximo de ejecución.")
-        env = {"PATH": os.environ["PATH"], "HD": str(self.hdir), "CHECK_CMD": command}
+        env = {
+            "PATH": os.environ["PATH"], "HD": str(self.hdir), "CHECK_CMD": command,
+            "SHIM_CHECK_KEY": check_key or "unknown",
+            "SHIM_EVALUATION_ID": f"{self.hdir.name}-R{self.round_number}-{check_key or 'unknown'}",
+            "SHIM_INVOCATION_LOG": str(OUT / "shim_invocations.jsonl"),
+        }
         t0 = time.perf_counter()
         p = subprocess.run(["unshare", "-m", "bash", "-c", self.SETUP], env=env, capture_output=True,
                            text=True, timeout=CMD_TIMEOUT)
@@ -375,7 +381,7 @@ def audit_host_round(st: dict, rnd: int, work: Path, hrng: random.Random):
     render_host(hdir, st)
     offline = hrng.random() < P_OFFLINE
     timeouts = {c["check_key"] for c in CONTROLS if hrng.random() < P_TIMEOUT}
-    conn = NamespaceConnector(hdir, offline, timeouts)
+    conn = NamespaceConnector(hdir, offline, timeouts, rnd)
     started = datetime.now(timezone.utc)
     t0 = time.perf_counter()
     rows = []
@@ -399,6 +405,9 @@ def audit_host_round(st: dict, rnd: int, work: Path, hrng: random.Random):
 
 def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
+    shim_log = OUT / "shim_invocations.jsonl"
+    if shim_log.exists():
+        shim_log.unlink()
     work = Path(os.environ.get("HOSTS_WORK", "/tmp/cis_hosts_work"))
     if work.exists():
         shutil.rmtree(work)

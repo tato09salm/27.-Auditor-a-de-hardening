@@ -12,6 +12,7 @@ codificados a mano salvo las etiquetas de presentación.
 from __future__ import annotations
 
 import csv
+import argparse
 import json
 import math
 import random
@@ -28,7 +29,10 @@ from matplotlib.colors import LinearSegmentedColormap
 from matplotlib.patches import Patch
 
 ROOT = Path(__file__).resolve().parents[2]
-EXP = ROOT / "experimento"
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument("--experiment-dir", type=Path, default=ROOT / "experimento")
+args = parser.parse_args()
+EXP = args.experiment_dir.resolve()
 TAB = ROOT / "docs" / "tablas"
 FIG = ROOT / "docs" / "figuras"
 TAB.mkdir(parents=True, exist_ok=True)
@@ -72,6 +76,10 @@ def write_csv(name: str, header: list[str], rows: list[list]) -> None:
         w = csv.writer(fh)
         w.writerow(header)
         w.writerows(rows)
+    md = ["| " + " | ".join(str(x).replace("|", "\\|") for x in header) + " |",
+          "| " + " | ".join("---" for _ in header) + " |"]
+    md.extend("| " + " | ".join(str(x).replace("|", "\\|").replace("\n", "<br>") for x in row) + " |" for row in rows)
+    (TAB / name.replace(".csv", ".md")).write_text("\n".join(md) + "\n", encoding="utf-8")
 
 
 def fmt(value: float, digits: int = 2) -> str:

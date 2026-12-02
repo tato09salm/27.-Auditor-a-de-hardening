@@ -8,10 +8,20 @@ emulan: son archivos reales montados con overlayfs y los lee el comando real del
 import json
 import os
 import sys
+import time
 
 name = os.path.basename(sys.argv[0])
 state = json.load(open(os.environ["HOST_STATE"]))
 args = sys.argv[1:]
+
+# Registro por invocación del shim, fuera del motor, para atribuir coste del arnés.
+log_path = os.environ.get("SHIM_INVOCATION_LOG")
+if log_path:
+    event = {"evaluation_id": os.environ.get("SHIM_EVALUATION_ID", "unknown"),
+             "control_key": os.environ.get("SHIM_CHECK_KEY", "unknown"),
+             "tool": name, "args": args, "time_ns": time.time_ns()}
+    with open(log_path, "a", encoding="utf-8") as log:
+        log.write(json.dumps(event, separators=(",", ":")) + "\n")
 
 SSHD_DEFAULTS = {
     "permitrootlogin": "without-password",

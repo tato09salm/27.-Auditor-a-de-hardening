@@ -16,7 +16,8 @@
     "binary_accuracy": 0.9744081893793985,
     "precision_failed": 0.9555016181229773,
     "recall_failed": 0.9792703150912107,
-    "f1_failed": 0.9672399672399672
+    "f1_failed": 0.9672399672399672,
+    "cohen_kappa": 0.9462477914909531
   },
   "ci95": {
     "exact_agreement": [
@@ -38,7 +39,12 @@
     "f1_failed": [
       0.948580830933772,
       0.9836541954231747
+    ],
+    "cohen_kappa": [
+      0.9174119755742566,
+      0.9724200837656973
     ]
   },
-  "cohen_kappa_engine_vs_synthetic_oracle": 0.9462477914909531
+  "cohen_kappa_engine_vs_synthetic_oracle": 0.9462477914909531,
+  "undefined_metric_convention": "precision/F1=0 when their denominators are zero; kappa=1 for perfect agreement with pe=1, otherwise 0; empty binary sample kappa=0."
 }

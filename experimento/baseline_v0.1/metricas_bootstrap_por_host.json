@@ -1,0 +1,50 @@
+{
+  "description": "Bootstrap percentil por host_id; cada perfil conserva sus rondas y controles; filas con fault injection excluidas.",
+  "synthetic_host_profiles": 40,
+  "fault_free_rows": 3197,
+  "binary_rows": 3126,
+  "replicates": 10000,
+  "seed": 42,
+  "confusion_failed_positive": {
+    "TP": 1181,
+    "FP": 55,
+    "FN": 25,
+    "TN": 1865
+  },
+  "point_estimates": {
+    "exact_agreement": 0.9749765405067251,
+    "binary_accuracy": 0.9744081893793985,
+    "precision_failed": 0.9555016181229773,
+    "recall_failed": 0.9792703150912107,
+    "f1_failed": 0.9672399672399672,
+    "cohen_kappa": 0.9462477914909531
+  },
+  "ci95": {
+    "exact_agreement": [
+      0.9618392242727557,
+      0.9871441689623508
+    ],
+    "binary_accuracy": [
+      0.9610099073186321,
+      0.9868883914294851
+    ],
+    "precision_failed": [
+      0.9293344289235825,
+      0.9786607799852833
+    ],
+    "recall_failed": [
+      0.9541108986615678,
+      0.9982993197278912
+    ],
+    "f1_failed": [
+      0.948580830933772,
+      0.9836541954231747
+    ],
+    "cohen_kappa": [
+      0.9174119755742566,
+      0.9724200837656973
+    ]
+  },
+  "cohen_kappa_engine_vs_synthetic_oracle": 0.9462477914909531,
+  "undefined_metric_convention": "precision/F1=0 when their denominators are zero; kappa=1 for perfect agreement with pe=1, otherwise 0; empty binary sample kappa=0."
+}
