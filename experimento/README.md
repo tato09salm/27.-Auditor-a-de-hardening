@@ -40,6 +40,16 @@ Resultados **obtenidos ejecutando el motor real del proyecto** (`checks.py` con 
 
 La ejecución completa requiere Linux, `unshare -m`, overlayfs, `bash`, permisos para crear un namespace de montaje y Python 3.11 o posterior con dependencias del backend. Algunas distribuciones requieren habilitar user namespaces; si se usa `sudo`, conservar el `PYTHONPATH` explícitamente. El experimento no debe sustituirse con un dataset sintético generado a mano.
 
+### Entorno aislado del PATH
+
+Los comandos sintéticos dependen de shims ejecutables en el directorio del host de prueba. El lanzador antepone esos shims al `PATH` heredado. Si el entorno anfitrión aporta `sshd`, `ufw`, `auditctl` o `rsyslogd`, el comando puede resolver el binario real antes del shim: en una ejecución inicial sin PATH aislado esto produjo solo 75,8 % de concordancia por contaminación del anfitrión. El generador ahora aborta antes de escribir datos si detecta alguno de esos binarios en el PATH heredado.
+
+Prepare el entorno desde la raíz del repositorio con `make preparar-experimento`. Esto crea `.venv`, instala el lockfile del backend y los requisitos de análisis, y crea `~/sysbin/sysctl` como enlace a `/usr/sbin/sysctl`. El PATH usado es exactamente `$PWD/.venv/bin:$HOME/sysbin:/usr/bin:/bin`; así los comandos ausentes se resuelven en los shims del fixture y Python queda disponible para su shebang `#!/usr/bin/env python3`.
+
+La ejecución normal es `make reproducir`. Si el usuario actual no puede crear `unshare -m`, use `make dataset-sudo` para correr solo el generador con privilegios, pasando explícitamente el mismo PATH limpio y `PYTHONPATH=backend` a través de `sudo env`. Ejecute luego los análisis como usuario normal. No use `sudo make`, porque puede cambiar `HOME` y el PATH resuelto.
+
+El archivo `requirements-analysis.txt` fija las dependencias adicionales de tablas, intervalos y figuras: matplotlib, pandas, numpy y scipy.
+
 Desde la raíz del repositorio, ejecute `make reproducir`. La salida queda en `experimento/resultados_v0.2/`; las tablas y figuras se generan desde esos CSV. El flujo toma aproximadamente 90 segundos para el dataset, más unos 30 segundos para bootstrap y análisis en un equipo de escritorio. El tiempo real depende del host, overlayfs y permisos.
 
 Comandos equivalentes:

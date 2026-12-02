@@ -1,0 +1,5 @@
+Máquina virtual VirtualBox con Ubuntu 24.04.5 LTS
+Kernel: 6.8.0-147-generic
+Python: 3.12.3
+CPU virtual: 4 vCPU (anfitrión: Intel Core i7-13645HX)
+Memoria: 5,8 GiB

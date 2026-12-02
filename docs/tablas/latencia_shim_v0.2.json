@@ -1,0 +1,12 @@
+{
+  "evaluations": 3197,
+  "n_invocation_groups": {
+    "0": 1213,
+    "1": 1095,
+    "2": 889
+  },
+  "linear_model_latency_ms": "672.794 + 337.467 * shim_invocations",
+  "intercept_base_ms": 672.7940011047422,
+  "cost_per_shim_invocation_ms": 337.4669608312354,
+  "interpretation": "La medición caracteriza el arnés unshare/bash más los procesos shim. No representa latencia propia del evaluador Python del motor."
+}

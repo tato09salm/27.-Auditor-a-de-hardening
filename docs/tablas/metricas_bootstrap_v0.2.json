@@ -1,0 +1,50 @@
+{
+  "description": "Bootstrap percentil por host_id; cada perfil conserva sus rondas y controles; filas con fault injection excluidas.",
+  "synthetic_host_profiles": 40,
+  "fault_free_rows": 3197,
+  "binary_rows": 3126,
+  "replicates": 10000,
+  "seed": 42,
+  "confusion_failed_positive": {
+    "TP": 1206,
+    "FP": 0,
+    "FN": 0,
+    "TN": 1920
+  },
+  "point_estimates": {
+    "exact_agreement": 1.0,
+    "binary_accuracy": 1.0,
+    "precision_failed": 1.0,
+    "recall_failed": 1.0,
+    "f1_failed": 1.0,
+    "cohen_kappa": 1.0
+  },
+  "ci95": {
+    "exact_agreement": [
+      1.0,
+      1.0
+    ],
+    "binary_accuracy": [
+      1.0,
+      1.0
+    ],
+    "precision_failed": [
+      1.0,
+      1.0
+    ],
+    "recall_failed": [
+      1.0,
+      1.0
+    ],
+    "f1_failed": [
+      1.0,
+      1.0
+    ],
+    "cohen_kappa": [
+      1.0,
+      1.0
+    ]
+  },
+  "cohen_kappa_engine_vs_synthetic_oracle": 1.0,
+  "undefined_metric_convention": "precision/F1=0 when their denominators are zero; kappa=1 for perfect agreement with pe=1, otherwise 0; empty binary sample kappa=0."
+}

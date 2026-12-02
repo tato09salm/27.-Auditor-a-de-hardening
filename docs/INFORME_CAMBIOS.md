@@ -2,50 +2,37 @@
 
 Fecha: 2026-12-02
 
-## Estado por fases
+## Tarea actual: arnés, estadística y artículo v3
 
-- **Fase 0 — completada.** Se conservó el baseline sin alteraciones en `experimento/baseline_v0.1/`; commit `4754fe4` y tag local `v0.1-baseline`.
-- **Fase 1 — completada.** Se añadieron pruebas parametrizadas. Antes del parche: 7 casos fallaron y 38 pasaron; los fallos reprodujeron el tratamiento de modos octales y texto comentado PAM. Commit `dcd5853`.
-- **Fase 2 — código completado; ejecución experimental pendiente de Linux.** Se corrigieron los tres defectos solicitados. Suite completa: **64 passed**. Commit `a3219f4`, tag local `v0.2-fix`. WSL devolvió `WSL/E_ACCESSDENIED`; no se generaron ni simularon resultados v0.2. La comparación 80 → 0, regresión de estados, métricas y figuras v0.2 quedan TODO-VERIFICAR.
-- **Fase 3 — análisis baseline y preparación completados; comparación v0.2 pendiente de Linux.** Se amplió bootstrap por host y se añadieron el análisis binomial, la instrumentación de invocaciones del shim, scripts de regresión y generadores de tablas/figuras. κ baseline: 0,9462478; IC 95 % [0,9174120; 0,9724201], coincidente con la referencia al redondeo. Exclusiones: 154 filas por 11 host-rondas offline y 9 timeouts; esperanzas 7,2 host-rondas offline y 16,03 filas timeout; p bilaterales 0,22006 y 0,08459. El código sortea timeout por control y host-ronda disponible. No se midió latencia instrumentada hasta poder ejecutar en Linux.
-- **Fase 4 — no ejecutada.** No se adoptó el criterio alternativo de SHADOW-PERMS ni se creó `v0.3-sensibilidad`: la recomendación 6.1.5 no se pudo confirmar en una fuente primaria verificable. El criterio queda TODO-VERIFICAR.
-- **Fase 5 — completada.** Se añadieron propuesta de licencia MIT marcada TODO-DECIDIR, metadatos de citación/Zenodo con DOI placeholder, lockfile, versión Python local (3.12.10), instrucciones y Makefile. Se fijó `postgres:17.7-alpine`; la etiqueta fue comprobada en Docker Hub. No hubo versión Linux de Python que registrar.
-- **Fase 6 — completada.** Apéndice A en Markdown/CSV generado desde el catálogo y evaluadores; incluye las advertencias sobre FW, pam_tally2, controles internos y desajuste CIS 22.04/Ubuntu 24.04.
-- **Fase 7 — completada como protocolo documental.** Se añadió el protocolo de validación de 10–15 VM; no se ejecutó.
-- **Fase 8 — completada con cifras pendientes marcadas.** Se generaron las versiones completa y anónima y la portada desde el manuscrito fuente. La verificación automática reportó 0 discrepancias; los datos v0.2 permanecen marcados como pendientes. El validador encontró todas las citas y referencias emparejadas. La anonimización se comprobó por extracción de texto y metadatos. Se exportaron y revisaron visualmente las 9 páginas de cada artículo y la página de portada; la tabla comparativa se ajustó para empezar en una página nueva y repetir encabezado.
-- **Fase 9 — suite completa aprobada y verificaciones del manuscrito realizadas.** Las figuras comparativas finales no pudieron regenerarse sin la ejecución v0.2 en Linux.
+- **Arnés:** `shim.py` usa `#!/usr/bin/env python3` y se registra ejecutable en Git. `build_dataset.py` comprueba el PATH heredado antes de crear resultados y aborta si encuentra `sshd`, `ufw`, `auditctl` o `rsyslogd` reales. Se añadieron pruebas para PATH contaminado y limpio.
+- **Reproducción:** el Makefile y `experimento/README.md` establecen el PATH aislado `$PWD/.venv/bin:$HOME/sysbin:/usr/bin:/bin`, preparan `~/sysbin/sysctl` como enlace a `/usr/sbin/sysctl`, documentan cómo conservar PATH y `PYTHONPATH` al usar sudo, y fijan dependencias de análisis en `experimento/requirements-analysis.txt`. La contaminación de una primera ejecución produjo 75,8 % de concordancia; no se repitió el experimento en esta tarea.
+- **Pruebas:** suite completa: **66 passed, 79 warnings**. No se ejecutó ni simuló el experimento; se usaron los artefactos v0.2 existentes, generados en Ubuntu 24.04.
+- **Intervalos exactos:** Clopper–Pearson bilateral al 95 % desde las filas evaluables. v0.1: 80/3.197 discrepancias, 2,5023 % [1,9891 %; 3,1048 %], concordancia complementaria [96,8952 %; 98,0109 %]. v0.2: 0/3.197, 0 % [0 %; 0,1153 %], concordancia [99,8847 %; 100 %]. En la base binaria, v0.1: 80/3.126, 2,5592 % [2,0344 %; 3,1751 %]; v0.2: 0/3.126, 0 % [0 %; 0,1179 %]. Los datos y el método quedan en `docs/tablas/intervalos_discrepancia_cp.{json,md}`. Cuando no hay discrepancias en ninguna remuestra, el bootstrap por host produce IC degenerado de concordancia [1,00; 1,00]; el informe del artículo añade Clopper–Pearson para reflejar incertidumbre muestral.
+- **Resultados v0.2 usados:** 3.197/3.197 concordancias; matriz TP=1.206, FP=0, FN=0, TN=1.920. La regresión fue 80→0 discrepancias; cambiaron 80 estados, todos dentro de los tres controles reparados, y hubo 0 cambios fuera de alcance. De 3.360 filas, 163 no se evaluaron: 154 por host offline (11 host-rondas) y 9 por timeout. Bootstrap: 10.000 réplicas, semilla 42. La concordancia perfecta es contra un oráculo que comparte umbrales con el motor y no demuestra corrección en servidores reales.
+- **Latencia:** v0.1 (98,9 ms) y v0.2 fueron medidos en máquinas distintas y no son comparables. El modelo de v0.2 es 672,794 ms + 337,467 ms por invocación del shim, n=3.197; grupos de 0/1/2 llamadas: 1.213/1.095/889. Describe el arnés en la VM, no el rendimiento aislado del motor. Especificaciones registradas: Ubuntu 24.04.5 LTS, kernel 6.8.0-147-generic, Python 3.12.3, 4 vCPU (Intel Core i7-13645HX anfitrión), 5,8 GiB RAM.
+- **Artículo:** se generaron `Articulo_ES_v3.docx` y `Articulo_ES_v3_ANONIMO.docx` desde v2. Se actualizaron resumen, RQ1/RQ2, resultados, Tabla 4, Tabla 5, Figuras 1 y 2, limitaciones y Apéndice A completo con Tabla 7. Se usó Word para insertar las figuras finales porque la exportación de los dibujos heredados las recortaba. El apéndice evita dejar aislado el paréntesis final de su última función. La versión anónima no conserva nombres, correo, afiliación ni nombre del repositorio; su referencia [9] queda como «Repositorio anónimo del proyecto (código, pruebas y artefactos del experimento; enlace facilitado en la plataforma de envío)».
+- **Validación:** `verificar_cifras_articulo.py` reportó 0 discrepancias para ambas versiones; `validar_citas_articulo.py` no encontró citas sin referencia ni referencias no citadas. Búsqueda de `TODO` en el contenido de ambos DOCX: 0. Se exportaron y revisaron visualmente las 23 páginas de cada versión; las dos figuras se ven completas. El validador de cifras encontró una mención bibliográfica de Wazuh (44 %→59 %) además de las métricas experimentales; corresponde al antecedente citado [12], no al dataset.
 
-## Commits y tags
+## Estado de las fases anteriores
 
-- Fase 0: `4754fe4` — tag `v0.1-baseline`
-- Fase 1: `dcd5853`
-- Fase 2: `a3219f4` — tag `v0.2-fix`
-- Fase 3: `903764a`
-- Fase 5: `6cbf27d`
-- Fase 6: `7fb0787`
-- Fase 7: `5b9cc8f`
-- Herramientas de verificación de manuscrito: `ee8fd40`
-- Fase 9 (este informe): ver commit de informe.
-- No se hizo push ni se creó release. No existe tag `v1.0.0`; tampoco `v0.3-sensibilidad`.
+- Fase 0: baseline preservado en `experimento/baseline_v0.1/`; commit `4754fe4`, tag local `v0.1-baseline`.
+- Fase 1: pruebas que reprodujeron los tres defectos; commit `dcd5853`.
+- Fase 2: correcciones y suite aprobada; commit `a3219f4`, tag local `v0.2-fix`.
+- Fase 3: análisis y artefactos v0.2; commit `903764a`.
+- Fase 4: no ejecutada; no se adopta el criterio «0640 o más restrictivo» hasta verificar CIS 6.1.5 en fuente primaria; no existe tag `v0.3-sensibilidad`.
+- Fase 5: reproducibilidad y metadatos; commit `6cbf27d`.
+- Fase 6: Apéndice A generado desde el código; commit `7fb0787`.
+- Fase 7: protocolo de validación externa documentado, no ejecutado; commit `5b9cc8f`.
+- Utilidades de verificación de manuscrito: commit `ee8fd40`.
+- La tarea actual se cierra con el único commit local de esta tarea, `Harden experiment harness and finalize v0.2 article` (HEAD en `SW_DIR`); no se hizo push ni se creó release.
 
-## Verificación
+## Pendientes manuales
 
-- `PYTHONPATH=backend python -m pytest backend/tests -q --tb=short`: **64 passed, 79 warnings** (incluye avisos deprecados).
-- `docs/scripts/verificar_cifras_articulo.py` con `Articulo_ES_v2.docx`: discrepancias **0**; estado v0.2 pendiente de ejecución en Linux.
-- `docs/scripts/validar_citas_articulo.py`: citas sin referencia **0**; referencias no citadas **0**.
-- No se modificaron el artículo fuente ni los otros documentos/scripts preexistentes del autor.
+1. Elegir la licencia; `LICENSE` mantiene la propuesta MIT como `TODO-DECIDIR`.
+2. Crear manualmente la release `v1.0.0` y el depósito en Zenodo; insertar el DOI real en `CITATION.cff` y en el manuscrito completo.
+3. Ejecutar el protocolo de VM contra OpenSCAP/USG y validar el conector SSH real y sudo.
+4. Verificar CIS 6.1.5 antes de adoptar el criterio alternativo de SHADOW-PERMS.
+5. Antes del envío, sustituir el marcador anónimo de [9] por el enlace proporcionado por la plataforma.
+6. Revisar referencias y la correspondencia CIS Ubuntu 22.04/24.04 en fuente oficial. El manuscrito no deja marcadores TODO; el informe registra esta tarea pendiente.
 
-## TODO-VERIFICAR y pasos manuales
-
-1. Ejecutar en Linux con `unshare -m` y overlayfs el dataset v0.2 con semillas 20261104/42, 40 hosts, 6 rondas y 10.000 réplicas; generar regresión, métricas, bootstrap, latencia y figuras; actualizar el artículo y repetir sus verificadores.
-2. Verificar en fuente primaria la recomendación CIS 6.1.5 y la correspondencia de controles CIS para Ubuntu 24.04. Hasta entonces, conservar TODO-VERIFICAR y no adoptar la sensibilidad.
-3. Verificar autores del DOI WPMC `10.1109/WPMC67460.2025.11351249`; se conserva TODO-VERIFICAR porque no se pudo resolver el registro oficial.
-4. Elegir la licencia; crear manualmente la release `v1.0.0`, depositar en Zenodo, insertar el DOI real en `CITATION.cff` y en el artículo.
-5. Ejecutar el protocolo de VM y revisión de referencias. El conector SSH real y `sudo` no fueron validados.
-
-## Artefactos
-
-Las copias del artículo se guardan en la raíz de `final/`: `Articulo_ES_v2.docx`, `Articulo_ES_v2_ANONIMO.docx` y `PORTADA_AUTORES.docx`. Las figuras incluidas son las del manuscrito original; las figuras nuevas dependen de la ejecución Linux pendiente.
-
-
-
+No se modificaron `Articulo_ES.docx`, los documentos previos del autor ni los scripts anteriores de formato. Los artículos nuevos permanecen en la raíz de `final/`; el experimento no se reejecutó.

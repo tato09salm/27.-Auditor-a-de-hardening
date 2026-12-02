@@ -1,4 +1,4 @@
-#!/usr/local/bin/python3
+#!/usr/bin/env python3
 """Emulador mínimo de herramientas que dependen de systemd/apt/sshd en el entorno de pruebas.
 
 Se invoca por enlace simbólico (systemctl, sshd, ufw, rsyslogd, auditctl, apt-get). Lee el

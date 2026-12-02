@@ -1,0 +1,15 @@
+{
+  "rows_total": 3360,
+  "controls_per_host_round": 14,
+  "host_rounds_total": 240,
+  "host_offline_host_rounds": 11,
+  "host_offline_rows": 154,
+  "host_offline_expected_host_rounds": 7.199999999999999,
+  "host_offline_two_sided_binomial_p": 0.22005955304434544,
+  "available_host_rounds": 229,
+  "command_timeout_rows": 9,
+  "command_timeout_expected_rows": 16.03,
+  "command_timeout_two_sided_binomial_p": 0.08458728961638969,
+  "timeout_draw_applied_per_control_per_available_host_round": true,
+  "note": "La semilla puede producir una realización distinta de la esperanza; timeout se sortea por control y host-ronda disponible."
+}

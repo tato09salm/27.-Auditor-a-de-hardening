@@ -28,6 +28,7 @@ from app.reference_data import CONTROLS  # noqa: E402
 from app.services.checks import run_check  # noqa: E402
 from app.services.scoring import calculate_score  # noqa: E402
 from app.services.ssh_connector import AuditConnectionError, CommandResult  # noqa: E402
+from path_guard import require_clean_host_path  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
 OUT = Path(sys.argv[1]).resolve()
@@ -404,6 +405,8 @@ def audit_host_round(st: dict, rnd: int, work: Path, hrng: random.Random):
 
 
 def main() -> None:
+    # Detect host binaries before creating output or synthetic host state.
+    require_clean_host_path(os.environ.get("PATH", ""))
     OUT.mkdir(parents=True, exist_ok=True)
     shim_log = OUT / "shim_invocations.jsonl"
     if shim_log.exists():

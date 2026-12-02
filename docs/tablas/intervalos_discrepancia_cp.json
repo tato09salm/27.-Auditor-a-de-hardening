@@ -1,0 +1,81 @@
+{
+  "method": "Clopper-Pearson exacto, bilateral, 95 %",
+  "source_files": {
+    "v0.1": "experimento\\baseline_v0.1\\check_results.csv",
+    "v0.2": "experimento\\resultados_v0.2\\check_results.csv"
+  },
+  "counts": {
+    "v0.1": {
+      "rows_evaluable": 3197,
+      "row_disagreements": 80,
+      "rows_binary": 3126,
+      "binary_disagreements": 80
+    },
+    "v0.2": {
+      "rows_evaluable": 3197,
+      "row_disagreements": 0,
+      "rows_binary": 3126,
+      "binary_disagreements": 0
+    }
+  },
+  "intervals": [
+    {
+      "label": "v0.1 discrepancias en filas evaluables",
+      "disagreements": 80,
+      "trials": 3197,
+      "rate": 0.025023459493274947,
+      "ci95": [
+        0.019890743398521673,
+        0.031048168197061955
+      ],
+      "agreement_ci95": [
+        0.9689518318029381,
+        0.9801092566014783
+      ]
+    },
+    {
+      "label": "v0.1 discrepancias binarias",
+      "disagreements": 80,
+      "trials": 3126,
+      "rate": 0.025591810620601407,
+      "ci95": [
+        0.020343657166995738,
+        0.03175112478037666
+      ],
+      "agreement_ci95": [
+        0.9682488752196233,
+        0.9796563428330043
+      ]
+    },
+    {
+      "label": "v0.2 discrepancias en filas evaluables",
+      "disagreements": 0,
+      "trials": 3197,
+      "rate": 0.0,
+      "ci95": [
+        0.0,
+        0.0011531911334169704
+      ],
+      "agreement_ci95": [
+        0.9988468088665831,
+        1.0
+      ]
+    },
+    {
+      "label": "v0.2 discrepancias binarias",
+      "disagreements": 0,
+      "trials": 3126,
+      "rate": 0.0,
+      "ci95": [
+        0.0,
+        0.0011793678034093846
+      ],
+      "agreement_ci95": [
+        0.9988206321965906,
+        1.0
+      ]
+    }
+  ],
+  "note": "El intervalo de concordancia es el complemento del intervalo de discrepancia.",
+  "bootstrap_note": "Con 0 discrepancias en todas las remuestras por host, el bootstrap percentil para concordancia degenera en [1, 1]; el IC exacto binomial informa la incertidumbre por fila bajo el supuesto binomial."
+}
