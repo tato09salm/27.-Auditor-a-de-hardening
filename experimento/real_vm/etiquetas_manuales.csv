@@ -1,15 +1,15 @@
 control_code,resultado_esperado,justificacion,comando_usado
-SSH-ROOT,,,
-SSH-MAXAUTH,,,
-SSH-EMPTY,,,
-SSH-KEYONLY,,,
-AUTH-PWQUALITY,,,
-AUTH-FAILLOCK,,,
-FW-ENABLED,,,
-FW-DEFAULT,,,
-UPDATES,,,
-SHADOW-PERMS,,,
-LOGGING,,,
-AUDITD,,,
-ASLR,,,
-SERVICES,,,
+SSH-ROOT,failed,"PermitRootLogin = without-password (alias de prohibit-password); no es 'no'","sudo sshd -T | grep -Ei '^permitrootlogin '"
+SSH-MAXAUTH,failed,MaxAuthTries = 6 (maximo permitido 4),"sudo sshd -T | grep -Ei '^maxauthtries '"
+SSH-EMPTY,passed,PermitEmptyPasswords = no,"sudo sshd -T | grep -Ei '^permitemptypasswords '"
+SSH-KEYONLY,failed,PasswordAuthentication = yes (PubkeyAuthentication = yes),"sudo sshd -T | grep -Ei '^(passwordauthentication|pubkeyauthentication) '"
+AUTH-PWQUALITY,failed,No existe /etc/security/pwquality.conf y libpam-pwquality no esta instalado,"ls -l /etc/security/pwquality.conf; dpkg -l libpam-pwquality"
+AUTH-FAILLOCK,failed,Sin referencias a faillock/tally en /etc/pam.d y faillock.conf sin directivas activas,"grep -rE 'faillock|tally' /etc/pam.d/; grep -vE '^#|^$' /etc/security/faillock.conf"
+FW-ENABLED,failed,ufw status = inactive; ENABLED=no en ufw.conf,"sudo ufw status verbose; grep ^ENABLED /etc/ufw/ufw.conf"
+FW-DEFAULT,failed,"Politica efectiva INPUT = ACCEPT (iptables); DEFAULT_INPUT_POLICY=DROP solo en config de UFW, que esta inactivo y no se aplica","sudo iptables -S INPUT | head -1; grep DEFAULT_INPUT_POLICY /etc/default/ufw"
+UPDATES,failed,113 paquetes actualizables (maximo permitido 0),"apt list --upgradable 2>/dev/null | grep -vc '^Listing'"
+SHADOW-PERMS,passed,/etc/shadow modo 640 propietario root:shadow,"stat -c '%a %U:%G' /etc/shadow"
+LOGGING,passed,rsyslog active y enabled,"systemctl is-active rsyslog; systemctl is-enabled rsyslog"
+AUDITD,passed,auditd active y enabled,"systemctl is-active auditd; systemctl is-enabled auditd"
+ASLR,passed,kernel.randomize_va_space = 2,sysctl kernel.randomize_va_space
+SERVICES,passed,Ningun servicio de riesgo habilitado (telnet/rsh/ftp/tftp/xinetd/nis/avahi/cups/snmpd),"systemctl list-unit-files --state=enabled | grep -Ei 'telnet|rsh|rlogin|vsftpd|tftp|xinetd|nis|avahi|cups|snmpd'"
