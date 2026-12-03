@@ -3,3 +3,8 @@ Kernel: 6.8.0-147-generic
 Python: 3.12.3
 CPU virtual: 4 vCPU (anfitrión: Intel Core i7-13645HX)
 Memoria: 5,8 GiB
+Hipervisor: VirtualBox 7.2.20 r175154
+Memoria asignada a la VM: 6144 MB
+SO invitado (tipo en VirtualBox): Ubuntu (64-bit)
+Nombre de la VM: ubuntu-fugas
+Snapshot de referencia: dia1-limpio (antes de aplicar escenarios)
