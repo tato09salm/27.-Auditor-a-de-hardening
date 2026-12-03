@@ -307,7 +307,7 @@ def eval_firewall_enabled(result: CommandResult, config: dict[str, Any]) -> Eval
 - Ref. CIS Ubuntu 24.04: TODO-VERIFICAR
 - Umbrales: `config={"incoming": "deny"}; evaluar con eval_firewall_default`
 - Valor/evidencia en ejecución: En ejecución: Evaluation.observed, Evaluation.details, Evaluation.error y stdout/stderr de CommandResult; no existe un valor único estático.
-- Nota: Sin UFW devuelve N/A. Con UFW activo se evalúa Default (incoming) de ufw status verbose; inactivo se evalúa -P INPUT de iptables -S INPUT. La configuración DEFAULT_* es informativa y no basta para aprobar.
+- Nota: FW-DEFAULT devuelve N/A si UFW no está instalado. Con UFW activo evalúa Default (incoming) de ufw status verbose; con UFW inactivo evalúa la política efectiva de INPUT de iptables -S INPUT. Sin evidencia parseable falla con No se puede demostrar la política efectiva de entrada. DEFAULT_* es informativo y no basta para aprobar.
 - Comando literal:
 ```sh
 if command -v ufw >/dev/null 2>&1; then

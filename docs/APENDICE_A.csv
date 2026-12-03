@@ -278,7 +278,7 @@ fi","def eval_firewall_default(result: CommandResult, config: dict[str, Any]) ->
             ""configured_input"": configured_input,
             ""configured_forward"": configured_forward,
         },
-    )","En ejecución: Evaluation.observed, Evaluation.details, Evaluation.error y stdout/stderr de CommandResult; no existe un valor único estático.","config={""incoming"": ""deny""}; evaluar con eval_firewall_default",Sin UFW devuelve N/A. Con UFW activo se evalúa Default (incoming) de ufw status verbose; inactivo se evalúa -P INPUT de iptables -S INPUT. La configuración DEFAULT_* es informativa y no basta para aprobar.
+    )","En ejecución: Evaluation.observed, Evaluation.details, Evaluation.error y stdout/stderr de CommandResult; no existe un valor único estático.","config={""incoming"": ""deny""}; evaluar con eval_firewall_default",FW-DEFAULT devuelve N/A si UFW no está instalado. Con UFW activo evalúa Default (incoming) de ufw status verbose; con UFW inactivo evalúa la política efectiva de INPUT de iptables -S INPUT. Sin evidencia parseable falla con No se puede demostrar la política efectiva de entrada. DEFAULT_* es informativo y no basta para aprobar.
 UPDATES,Actualizaciones y parches de seguridad instalados,high,1.9,CIS Ubuntu Linux 22.04 LTS v1.0.0,TODO-VERIFICAR,"if command -v apt-get >/dev/null 2>&1; then
   apt-get -s -o Debug::NoLocking=1 upgrade 2>/dev/null | awk '/^Inst / {c++} END {print ""__PENDING__="" c+0}';
 else

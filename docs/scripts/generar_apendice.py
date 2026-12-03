@@ -12,7 +12,7 @@ tree=ast.parse(source_path.read_text(encoding="utf-8"))
 functions={n.name:ast.get_source_segment(source_path.read_text(encoding="utf-8"),n) for n in tree.body if isinstance(n,(ast.FunctionDef,ast.AsyncFunctionDef)) and n.name.startswith("eval_")}
 notes={
  "FW-ENABLED":"FW-ENABLED devuelve FAIL si UFW no está instalado.",
- "FW-DEFAULT":"Sin UFW devuelve N/A. Con UFW activo se evalúa Default (incoming) de ufw status verbose; inactivo se evalúa -P INPUT de iptables -S INPUT. La configuración DEFAULT_* es informativa y no basta para aprobar.",
+ "FW-DEFAULT":"FW-DEFAULT devuelve N/A si UFW no está instalado. Con UFW activo evalúa Default (incoming) de ufw status verbose; con UFW inactivo evalúa la política efectiva de INPUT de iptables -S INPUT. Sin evidencia parseable falla con No se puede demostrar la política efectiva de entrada. DEFAULT_* es informativo y no basta para aprobar.",
  "AUTH-FAILLOCK":"pam_tally2 se recolecta, pero el evaluador solo acepta pam_faillock.",
  "SSH-KEYONLY":"Control interno sin referencia CIS directa.",
  "SERVICES":"Control interno sin referencia CIS directa.",
