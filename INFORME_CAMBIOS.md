@@ -8,6 +8,12 @@ Fecha: 2026-12-02
 - Se documentó ejecución PowerShell y límite de diseño: una VM restaurada desde snapshot y una versión de Ubuntu. No se ejecutó el experimento ni se midió ninguna VM; no se afirman resultados.
 - Se agregaron pruebas unitarias con transporte y VBoxManage simulados. Suite pytest completa: **87 passed, 79 warnings**. El experimento y la VM no se ejecutaron.
 
+## Tarea I: espera de SSH y errores por par
+
+- La espera de arranque valida el banner con TCP antes de Paramiko, usa un timeout configurable de 300 s, muestra progreso cada 30 s y silencia el logger de transporte durante la espera. Paramiko conecta con `banner_timeout=60` y conserva la verificación ED25519 fijada.
+- Los fallos ahora identifican paso, estado, repetición y causa resumida sin contraseña; dejan fila de error y continúan. `--fail-fast` detiene el bucle y `--verbose` agrega el traceback redactado. Se agregaron pruebas de banners ausentes/reiniciados, timeout/progreso, registro, continuidad, fail-fast y redacción.
+- Suite pytest completa: **92 passed, 79 warnings**. No se conectó a una VM ni a VBoxManage real.
+
 ## Tarea actual: arnés, estadística y artículo v3
 
 - **Arnés:** `shim.py` usa `#!/usr/bin/env python3` y se registra ejecutable en Git. `build_dataset.py` comprueba el PATH heredado antes de crear resultados y aborta si encuentra `sshd`, `ufw`, `auditctl` o `rsyslogd` reales. Se añadieron pruebas para PATH contaminado y limpio.

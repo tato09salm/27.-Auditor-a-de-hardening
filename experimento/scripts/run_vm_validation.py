@@ -6,12 +6,15 @@ import argparse
 import csv
 import getpass
 import hashlib
+import logging
 import os
 import re
 import shlex
+import socket
 import subprocess
 import sys
 import time
+import traceback
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -69,34 +72,86 @@ STATES = [
 def parse_args(argv=None):
  p=argparse.ArgumentParser(description=__doc__); p.add_argument("--vm",default="ubuntu-fugas"); p.add_argument("--snapshot",default="dia2-base")
  p.add_argument("--vboxmanage",default=r"C:\Program Files\Oracle\VirtualBox\VBoxManage.exe"); p.add_argument("--host",default="127.0.0.1"); p.add_argument("--port",type=int,default=2222)
- p.add_argument("--user",default="usuario"); p.add_argument("--fingerprint",required=True); p.add_argument("--reps",type=int,default=3); p.add_argument("--states",nargs="*"); p.add_argument("--dry-run",action="store_true"); p.add_argument("--overwrite",action="store_true"); return p.parse_args(argv)
+ p.add_argument("--user",default="usuario"); p.add_argument("--fingerprint",required=True); p.add_argument("--reps",type=int,default=3); p.add_argument("--states",nargs="*"); p.add_argument("--dry-run",action="store_true"); p.add_argument("--overwrite",action="store_true")
+ p.add_argument("--boot-timeout",type=int,default=300); p.add_argument("--verbose",action="store_true"); p.add_argument("--fail-fast",action="store_true"); return p.parse_args(argv)
 
 class PinnedEd25519Policy(PinnedFingerprintPolicy):
  def missing_host_key(self,client,hostname,key):
   if key.get_name()!="ssh-ed25519": raise RuntimeError("La VM no presentó una clave ED25519.")
   super().missing_host_key(client,hostname,key)
 
-def ssh_connect(args, password, *, client_factory=paramiko.SSHClient, clock=time.monotonic, sleep=time.sleep, timeout=240):
- deadline=clock()+timeout; last=None
- while clock()<deadline:
-  client=client_factory(); client.set_missing_host_key_policy(PinnedEd25519Policy(args.fingerprint))
-  try:
-   client.connect(args.host,port=args.port,username=args.user,password=password,timeout=min(10,max(1,deadline-clock())),look_for_keys=False,allow_agent=False)
-   key=client.get_transport().get_remote_server_key(); actual=key_fingerprint(key)
-   if key.get_name()!="ssh-ed25519" or canonical_fingerprint(actual)!=canonical_fingerprint(args.fingerprint): client.close(); raise RuntimeError("La huella SSH no coincide.")
-   _,out,_=client.exec_command("systemctl is-system-running",timeout=10); status=out.read().decode(errors="replace").strip()
-   if status in ("running","degraded"): sleep(10); return client
-   client.close(); last="systemd aún no está listo"
-  except (paramiko.SSHException, OSError, EOFError) as exc:
-   client.close(); last=str(exc)
-  if clock()<deadline: sleep(5)
- raise RuntimeError("SSH o systemd no quedó listo dentro de 240 s.") from None
+class StepFailure(RuntimeError):
+ def __init__(self,step,cause):
+  self.step=step; self.cause=cause
+  super().__init__(f"{step}: {cause}")
 
-def exec_remote(client, command, password=None):
+def read_ssh_banner(host,port,timeout,*,socket_connector=socket.create_connection):
+ """Lee un saludo SSH sin iniciar el transporte Paramiko."""
+ with socket_connector((host,port),timeout=timeout) as sock:
+  sock.settimeout(timeout); banner=bytearray()
+  while len(banner)<255 and b"\n" not in banner:
+   chunk=sock.recv(255-len(banner))
+   if not chunk: break
+   banner.extend(chunk)
+  if banner.startswith(b"SSH-"): return bytes(banner)
+  return None
+
+def ssh_connect(args,password,*,client_factory=paramiko.SSHClient,clock=time.monotonic,sleep=time.sleep,
+                timeout=None,socket_connector=socket.create_connection,progress=print):
+    total=timeout if timeout is not None else args.boot_timeout
+    started=clock(); deadline=started+total; last="sin banner SSH"; next_progress=30
+    transport_logger=logging.getLogger("paramiko.transport"); old_level=transport_logger.level
+    transport_logger.setLevel(logging.CRITICAL)
+    try:
+        while clock()<deadline:
+            now=clock(); remaining=deadline-now
+            try:
+                banner=read_ssh_banner(args.host,args.port,min(5,max(.1,remaining)),socket_connector=socket_connector)
+                if banner is None:
+                    last="conexión sin banner SSH válido"
+                elif deadline-clock()<80:
+                    last="tiempo restante insuficiente para completar el handshake SSH"
+                else:
+                    client=client_factory(); client.set_missing_host_key_policy(PinnedEd25519Policy(args.fingerprint))
+                    try:
+                        remaining=deadline-clock()
+                        client.connect(args.host,port=args.port,username=args.user,password=password,
+                                       timeout=min(10,max(1,remaining)),banner_timeout=60,
+                                       auth_timeout=min(10,max(1,remaining-70)),look_for_keys=False,allow_agent=False)
+                        key=client.get_transport().get_remote_server_key(); actual=key_fingerprint(key)
+                        if key.get_name()!="ssh-ed25519" or canonical_fingerprint(actual)!=canonical_fingerprint(args.fingerprint):
+                            raise RuntimeError("la huella SSH ED25519 no coincide")
+                        _,out,_=client.exec_command("systemctl is-system-running",timeout=min(10,max(1,deadline-clock())))
+                        status=out.read().decode(errors="replace").strip()
+                        if status in ("running","degraded"):
+                            sleep(10); return client
+                        last=f"systemctl is-system-running devolvió {status or 'salida vacía'}"
+                        client.close()
+                    except paramiko.AuthenticationException:
+                        client.close(); raise
+                    except (paramiko.SSHException,OSError,EOFError) as exc:
+                        client.close(); last=str(exc).replace("\r"," ").replace("\n"," ").strip() or type(exc).__name__
+                    except Exception:
+                        client.close(); raise
+            except (OSError,EOFError,ConnectionError) as exc:
+                last=str(exc).replace("\r"," ").replace("\n"," ").strip() or type(exc).__name__
+            now=clock(); elapsed=now-started
+            while now>=next_progress:
+                progress(f"esperando SSH, {next_progress}/{total} s"); next_progress+=30
+            if now<deadline: sleep(min(5,deadline-now,max(.1,next_progress-now)))
+        elapsed=max(0,clock()-started)
+        raise TimeoutError(f"timeout esperando SSH: esperado {total} s, transcurrido {int(elapsed)} s; causa: {last}")
+    finally:
+        transport_logger.setLevel(old_level)
+
+def exec_remote(client, command, password=None, *, check=False):
  _,out,err=client.exec_command(command,timeout=180)
  if password is not None:
   channel=out.channel; channel.send(password+"\n"); channel.shutdown_write()
  stdout=out.read().decode(errors="replace").replace("\r",""); stderr=err.read().decode(errors="replace").replace("\r","")
+ status=out.channel.recv_exit_status()
+ if check and status:
+  raise RuntimeError(f"comando remoto terminó con código {status}: {(stderr or stdout).strip()[:300]}")
  return stdout+stderr
 
 def parse_oscap(text, rule):
@@ -133,8 +188,25 @@ def completed_pairs(path):
      completed.add((row["state_id"],int(row["rep"])))
  return completed
 
-def run(args, *, password=None, vbox=subprocess.run, sleep=time.sleep, connector=ssh_connect):
+def _safe_summary(exc,password):
+ cause=exc.cause if isinstance(exc,StepFailure) else exc
+ message=str(cause).replace("\r"," ").replace("\n"," ").strip() or type(cause).__name__
+ if password: message=message.replace(password,"[REDACTADO]")
+ return message[:500]
+
+def _failure_row(writer,handle,s,n,step,cause,started,started_utc,password,clock):
+ elapsed=max(0,clock()-started); summary=_safe_summary(cause,password)
+ notes=f"paso={step}; estado={s['id']}; repetición={n}; transcurrido={elapsed:.1f} s; causa={summary}"
+ writer.writerow(dict(state_id=s["id"],rep=n,control_code=s["control"],scenario_expected=s["expected"],truth_source=s["truth"],verify_ok="",
+  engine_sudo_status="",engine_sudo_observed="",engine_unpriv_status="",engine_unpriv_observed="",oscap_rule=s["rule"],oscap_result="",
+  started_utc=started_utc,finished_utc=datetime.now(timezone.utc).isoformat(),notes=notes)); handle.flush()
+ print(f"Error: paso={step}; estado={s['id']}; repetición={n}; causa={summary}",file=sys.stderr)
+
+def run(args, *, password=None, vbox=subprocess.run, sleep=time.sleep, connector=ssh_connect,
+        clock=time.monotonic, verbose=None, fail_fast=None, engine_runner=subprocess.run):
  if args.reps<1: raise ValueError("--reps debe ser positivo")
+ if args.boot_timeout<1: raise ValueError("--boot-timeout debe ser positivo")
+ verbose=args.verbose if verbose is None else verbose; fail_fast=args.fail_fast if fail_fast is None else fail_fast
  selected=[s for s in STATES if not args.states or s["id"] in args.states]
  unknown=set(args.states or [])-{s["id"] for s in STATES}
  if unknown: raise ValueError("Estado desconocido")
@@ -155,64 +227,94 @@ def run(args, *, password=None, vbox=subprocess.run, sleep=time.sleep, connector
  with path.open("w" if args.overwrite else "a",encoding="utf-8",newline="") as f:
   writer=csv.DictWriter(f,fieldnames=COLUMNS)
   if fresh: writer.writeheader()
+  failures=0
   for s,n in plan:
    if not args.overwrite and (s["id"],n) in completed: continue
-   started=datetime.now(timezone.utc).isoformat(); notes=""; verify="ok"
+   started=clock(); started_utc=datetime.fromtimestamp(time.time(),timezone.utc).isoformat(); step="restore"; client=None; verify="ok"
    try:
-    vbox([args.vboxmanage,"controlvm",args.vm,"poweroff"],capture_output=True,text=True,check=False)
+    try: vbox([args.vboxmanage,"controlvm",args.vm,"poweroff"],capture_output=True,text=True,check=False)
+    except Exception: pass  # La VM puede estar ya detenida.
     restore=vbox([args.vboxmanage,"snapshot",args.vm,"restore",args.snapshot],capture_output=True,text=True,check=False)
-    if restore.returncode: raise RuntimeError("No se pudo restaurar el snapshot.")
+    if restore.returncode: raise RuntimeError(f"VBoxManage restore devolvió {restore.returncode}: {(restore.stderr or '').strip()[:300]}")
+    step="startvm"
     start=vbox([args.vboxmanage,"startvm",args.vm,"--type","headless"],capture_output=True,text=True,check=False)
-    if start.returncode: raise RuntimeError("No se pudo iniciar la VM.")
+    if start.returncode: raise RuntimeError(f"VBoxManage startvm devolvió {start.returncode}: {(start.stderr or '').strip()[:300]}")
+    step="espera de SSH"
     client=connector(args,password)
     if s["script"]:
      local=SCENARIOS/s["script"]; remote="/tmp/"+local.name
+     step="subida del escenario"
      with client.open_sftp() as ftp: ftp.put(str(local),remote)
-     exec_remote(client,"sudo -S -p '' bash "+shlex.quote(remote),password)
+     step="ejecución"
+     exec_remote(client,"sudo -S -p '' bash "+shlex.quote(remote),password,check=True)
+     step="verificación"
      outputs=[exec_remote(client,c) for c in s["verify"]]
      if not all(expected in output for expected,output in zip(s["verify"],outputs)):
-      verify="verify_failed"; notes="La verificación no contenía el valor esperado."
-    if verify!="verify_failed":
-     for mode,suffix in (("sudo","sudo"),("unprivileged","unpriv")):
-      label=f"d2-{s['id']}-r{n}-{suffix}"
-      cmd=[sys.executable,str(RUNNER),"--host",args.host,"--port",str(args.port),"--user",args.user,"--fingerprint",args.fingerprint,"--mode",mode,"--label",label,"--overwrite"]
-      result=subprocess.run(cmd,cwd=ROOT,env={**os.environ,"CIS_SSH_PASSWORD":password},capture_output=True,text=True)
-      if result.returncode: raise RuntimeError("El motor de auditoría no completó la corrida.")
-     rulelist=BASELINE_RULES if s["id"]=="baseline" else (s["rule"],)
-     controls=mapped_controls()
-     for rule in rulelist:
-      xml=f"/tmp/res-{s['id']}-r{n}-{rule}.xml"; command=f"sudo oscap xccdf eval --profile {PROFILE} --rule xccdf_org.ssgproject.content_rule_{rule} --results {xml} {DATASTREAM}"
-      output=exec_remote(client,command)
-      if password: output=output.replace(password,"[REDACTADO]")
-      result=parse_oscap(output,rule)
-      text_dir=DAY2/"oscap_text"; text_dir.mkdir(parents=True,exist_ok=True)
-      (text_dir/f"oscap-{s['id']}-r{n}-{rule}.txt").write_text(output,encoding="utf-8")
-      DAY2.joinpath("oscap_xml").mkdir(parents=True,exist_ok=True)
-      try:
-       with client.open_sftp() as ftp: ftp.get(xml,str(DAY2/"oscap_xml"/Path(xml).name))
-      except (OSError,paramiko.SFTPError):
-       result="error"
-      codes=[s["control"]] if s["control"] else [RULE_CONTROL[rule]]
-      for code in codes:
-       key=next((k for k,v in controls.items() if v==code),""); engine=engine_values(f"d2-{s['id']}-r{n}",code)
-       a=engine.get("sudo",{}); b=engine.get("unprivileged",{})
-       writer.writerow(dict(state_id=s["id"],rep=n,control_code=code,scenario_expected=s["expected"],truth_source=s["truth"],verify_ok=verify,
-        engine_sudo_status=a.get("status",""),engine_sudo_observed=a.get("observed_value",""),engine_unpriv_status=b.get("status",""),engine_unpriv_observed=b.get("observed_value",""),oscap_rule=rule,oscap_result=result,started_utc=started,finished_utc=datetime.now(timezone.utc).isoformat(),notes=notes)); f.flush()
-    else:
-     writer.writerow(dict(state_id=s["id"],rep=n,control_code=s["control"],scenario_expected=s["expected"],truth_source=s["truth"],verify_ok=verify,
-      engine_sudo_status="",engine_sudo_observed="",engine_unpriv_status="",engine_unpriv_observed="",oscap_rule=s["rule"],oscap_result="",started_utc=started,finished_utc=datetime.now(timezone.utc).isoformat(),notes=notes)); f.flush()
-    client.close()
-   except Exception:
-    # No incluir mensajes de biblioteca ni resultados remotos: evita fugas de credenciales.
-    raise RuntimeError(f"Falló la ejecución del estado {s['id']} repetición {n}.") from None
- write_hashes(); return 0
+      raise StepFailure("verificación",RuntimeError("la salida no contenía la cadena esperada"))
+    for mode,suffix,stage in (("sudo","sudo","motor sudo"),("unprivileged","unpriv","motor sin privilegios")):
+     step=stage; label=f"d2-{s['id']}-r{n}-{suffix}"
+     cmd=[sys.executable,str(RUNNER),"--host",args.host,"--port",str(args.port),"--user",args.user,"--fingerprint",args.fingerprint,"--mode",mode,"--label",label,"--overwrite"]
+     result=engine_runner(cmd,cwd=ROOT,env={**os.environ,"CIS_SSH_PASSWORD":password},capture_output=True,text=True)
+     if result.returncode:
+      detail=(result.stderr or result.stdout or f"código {result.returncode}").strip().replace("\r"," ").replace("\n"," ")
+      if password: detail=detail.replace(password,"[REDACTADO]")
+      raise RuntimeError(detail[:500])
+    rulelist=BASELINE_RULES if s["id"]=="baseline" else (s["rule"],)
+    controls=mapped_controls()
+    for rule in rulelist:
+     step="OpenSCAP"
+     xml=f"/tmp/res-{s['id']}-r{n}-{rule}.xml"; command=f"sudo oscap xccdf eval --profile {PROFILE} --rule xccdf_org.ssgproject.content_rule_{rule} --results {xml} {DATASTREAM}"
+     output=exec_remote(client,command)
+     if password: output=output.replace(password,"[REDACTADO]")
+     result=parse_oscap(output,rule)
+     text_dir=DAY2/"oscap_text"; text_dir.mkdir(parents=True,exist_ok=True)
+     (text_dir/f"oscap-{s['id']}-r{n}-{rule}.txt").write_text(output,encoding="utf-8")
+     DAY2.joinpath("oscap_xml").mkdir(parents=True,exist_ok=True)
+     step="copia de XML"
+     try:
+      with client.open_sftp() as ftp: ftp.get(xml,str(DAY2/"oscap_xml"/Path(xml).name))
+     except FileNotFoundError as exc:
+      if result!="error": raise StepFailure(step,exc) from exc
+     except paramiko.SFTPError as exc:
+      if result!="error": raise StepFailure(step,exc) from exc
+     except OSError as exc:
+      if exc.errno==2 and result=="error": result="error"
+      else: raise StepFailure(step,exc) from exc
+     codes=[s["control"]] if s["control"] else [RULE_CONTROL[rule]]
+     for code in codes:
+      key=next((k for k,v in controls.items() if v==code),""); engine=engine_values(f"d2-{s['id']}-r{n}",code)
+      a=engine.get("sudo",{}); b=engine.get("unprivileged",{})
+      writer.writerow(dict(state_id=s["id"],rep=n,control_code=code,scenario_expected=s["expected"],truth_source=s["truth"],verify_ok=verify,
+       engine_sudo_status=a.get("status",""),engine_sudo_observed=a.get("observed_value",""),engine_unpriv_status=b.get("status",""),engine_unpriv_observed=b.get("observed_value",""),oscap_rule=rule,oscap_result=result,started_utc=started_utc,finished_utc=datetime.now(timezone.utc).isoformat(),notes="")); f.flush()
+   except Exception as exc:
+    failures+=1
+    failure_step=exc.step if isinstance(exc,StepFailure) else step
+    cause=exc.cause if isinstance(exc,StepFailure) else exc
+    _failure_row(writer,f,s,n,failure_step,cause,started,started_utc,password,clock)
+    if verbose:
+     rendered=traceback.format_exc()
+     if password: rendered=rendered.replace(password,"[REDACTADO]")
+     print(rendered,file=sys.stderr,end="")
+    if fail_fast: break
+   finally:
+    if client is not None:
+     try: client.close()
+     except Exception: pass
+ write_hashes(); return 1 if failures else 0
 
 def main(argv=None):
- try: return run(parse_args(argv))
+ args=None
+ try:
+  args=parse_args(argv)
+  return run(args)
  except Exception as exc:
   message=str(exc)
   secret=os.environ.get("CIS_SSH_PASSWORD","")
   print("Error: " + (message.replace(secret,"[REDACTADO]") if secret else message),file=sys.stderr)
+  if args is not None and args.verbose:
+   rendered=traceback.format_exc()
+   if secret: rendered=rendered.replace(secret,"[REDACTADO]")
+   print(rendered,file=sys.stderr,end="")
   return 2
 
 if __name__=="__main__": raise SystemExit(main())

@@ -1,5 +1,5 @@
 from __future__ import annotations
-import csv, importlib.util, sys
+import csv, logging, sys
 from pathlib import Path
 import pytest
 
@@ -23,6 +23,11 @@ def test_oscap_parser_handles_cr_and_missing_rule():
     assert vm.parse_oscap("Rule some_rule not found in profile\n","some_rule")=="error"
 
 def test_transport_banner_retries(monkeypatch):
+    class Sock:
+        def settimeout(self,_): pass
+        def recv(self,_): return b"SSH-2.0-test\r\n"
+        def __enter__(self): return self
+        def __exit__(self,*args): pass
     class Client:
         def set_missing_host_key_policy(self,_): pass
         def connect(self,*a,**kw): raise vm.paramiko.SSHException("Error reading SSH protocol banner")
@@ -30,8 +35,8 @@ def test_transport_banner_retries(monkeypatch):
     now=[0]
     sleeps=[]
     args=vm.parse_args(["--fingerprint","SHA256:abc"])
-    with pytest.raises(RuntimeError,match="240 s"):
-        vm.ssh_connect(args,"sensitive",client_factory=Client,clock=lambda: now[0],sleep=lambda n:(sleeps.append(n),now.__setitem__(0,now[0]+n)),timeout=240)
+    with pytest.raises(TimeoutError,match="240 s"):
+        vm.ssh_connect(args,"sensitive",client_factory=Client,clock=lambda: now[0],sleep=lambda n:(sleeps.append(n),now.__setitem__(0,now[0]+n)),timeout=240,socket_connector=lambda *a,**k:Sock())
     assert 5 in sleeps
 
 def test_analysis_agreement_and_source_separated_matrix():
@@ -70,12 +75,12 @@ def test_failed_verification_skips_engine_and_records_row(tmp_path,monkeypatch):
     def fake_vbox(argv,**kwargs):
         calls.append(argv)
         return type("Result",(),{"returncode":0})()
-    monkeypatch.setattr(vm,"exec_remote",lambda client,command,password=None:"Status: inactive")
+    monkeypatch.setattr(vm,"exec_remote",lambda client,command,password=None,**kwargs:"Status: inactive")
     args=vm.parse_args(["--fingerprint","SHA256:abc","--reps","1","--states","fwenabled-pass"])
     vm.run(args,password="secret-sentinel",vbox=fake_vbox,connector=lambda *a:Client())
     with (vm.DAY2/"corridas.csv").open(newline="") as f: rows=list(csv.DictReader(f))
     assert [call[1] for call in calls]==["controlvm","snapshot","startvm"]
-    assert len(rows)==1 and rows[0]["verify_ok"]=="verify_failed"
+    assert len(rows)==1 and rows[0]["verify_ok"]==""
     assert rows[0]["engine_sudo_status"]=="" and rows[0]["oscap_result"]==""
 
 def test_password_is_redacted_from_error_output(monkeypatch,capsys):
@@ -85,3 +90,96 @@ def test_password_is_redacted_from_error_output(monkeypatch,capsys):
     assert vm.main(["--fingerprint","SHA256:abc","--dry-run"])==2
     captured=capsys.readouterr(); output=captured.out+captured.err
     assert sentinel not in output and "[REDACTADO]" in output
+
+class FakeKey:
+    def asbytes(self): return b"test-ed25519-public-key"
+    def get_name(self): return "ssh-ed25519"
+
+class ReadyClient:
+    def set_missing_host_key_policy(self,_): pass
+    def connect(self,*args,**kwargs): self.kwargs=kwargs
+    def get_transport(self):
+        class Transport:
+            def get_remote_server_key(self): return FakeKey()
+        return Transport()
+    def exec_command(self,*args,**kwargs):
+        class Output:
+            def read(self): return b"running"
+        return None,Output(),None
+    def close(self): pass
+
+@pytest.mark.parametrize("first_response",[b"HTTP/1.1 200\r\n",ConnectionResetError("reset")])
+def test_tcp_probe_retries_before_paramiko_and_suppresses_banner_traceback(first_response,capsys):
+    class FakeSocket:
+        def __init__(self,response): self.response=response
+        def settimeout(self,_): pass
+        def recv(self,_):
+            if isinstance(self.response,Exception): raise self.response
+            response,self.response=self.response,b""
+            return response
+        def __enter__(self): return self
+        def __exit__(self,*args): pass
+    responses=iter([first_response,b"SSH-2.0-test\r\n"])
+    transport_logger=logging.getLogger("paramiko.transport"); original_level=transport_logger.level
+    def socket_connector(*args,**kwargs):
+        assert transport_logger.level==logging.CRITICAL
+        return FakeSocket(next(responses))
+    now=[0]
+    args=vm.parse_args(["--fingerprint",vm.key_fingerprint(FakeKey())])
+    connected=vm.ssh_connect(args,"secret",client_factory=ReadyClient,clock=lambda:now[0],sleep=lambda n:now.__setitem__(0,now[0]+n),timeout=100,socket_connector=socket_connector)
+    assert isinstance(connected,ReadyClient)
+    assert connected.kwargs["banner_timeout"]==60
+    assert transport_logger.level==original_level
+    captured=capsys.readouterr()
+    assert "traceback" not in (captured.out+captured.err).lower()
+
+def test_boot_timeout_reports_step_elapsed_and_progress(capsys):
+    now=[0]
+    def refused(*args,**kwargs): raise ConnectionRefusedError("connection refused")
+    args=vm.parse_args(["--fingerprint","SHA256:abc","--boot-timeout","65"])
+    with pytest.raises(TimeoutError) as caught:
+        vm.ssh_connect(args,"secret",clock=lambda:now[0],sleep=lambda n:now.__setitem__(0,now[0]+n),
+                       socket_connector=refused,progress=print)
+    assert "esperado 65 s" in str(caught.value) and "transcurrido 65 s" in str(caught.value)
+    assert capsys.readouterr().out.splitlines()==["esperando SSH, 30/65 s","esperando SSH, 60/65 s"]
+    assert vm.parse_args(["--fingerprint","SHA256:abc"]).boot_timeout==300
+
+def test_step_failure_records_and_continues_but_fail_fast_stops(tmp_path,monkeypatch,capsys):
+    monkeypatch.setattr(vm,"DAY2",tmp_path/"normal"); monkeypatch.setattr(vm,"write_hashes",lambda:None)
+    class Sftp:
+        def __enter__(self): return self
+        def __exit__(self,*args): pass
+        def put(self,*args): raise OSError("upload failed secret-sentinel")
+    class Client:
+        def open_sftp(self): return Sftp()
+        def close(self): pass
+    def fake_vbox(argv,**kwargs): return type("Result",(),{"returncode":0,"stderr":""})()
+    args=vm.parse_args(["--fingerprint","SHA256:abc","--reps","1","--states","fwenabled-pass","fwenabled-fail"])
+    assert vm.run(args,password="secret-sentinel",vbox=fake_vbox,connector=lambda *a:Client(),engine_runner=lambda *a,**k:pytest.fail("motor no debía ejecutarse"))==1
+    with (vm.DAY2/"corridas.csv").open(newline="") as handle: rows=list(csv.DictReader(handle))
+    assert len(rows)==2 and all(row["verify_ok"]=="" for row in rows)
+    assert all("paso=subida del escenario" in row["notes"] and "[REDACTADO]" in row["notes"] for row in rows)
+    output=capsys.readouterr().err
+    assert "secret-sentinel" not in output and output.count("paso=subida del escenario")==2
+    assert "Traceback" not in output
+
+    monkeypatch.setattr(vm,"DAY2",tmp_path/"fast")
+    assert vm.run(args,password="secret-sentinel",vbox=fake_vbox,connector=lambda *a:Client(),fail_fast=True,
+                  verbose=True,engine_runner=lambda *a,**k:pytest.fail("motor no debía ejecutarse"))==1
+    with (vm.DAY2/"corridas.csv").open(newline="") as handle: rows=list(csv.DictReader(handle))
+    assert len(rows)==1
+    verbose_output=capsys.readouterr().err
+    assert "Traceback" in verbose_output and "secret-sentinel" not in verbose_output
+
+def test_pair_timeout_error_identifies_step_state_rep_and_times(tmp_path,monkeypatch,capsys):
+    monkeypatch.setattr(vm,"DAY2",tmp_path); monkeypatch.setattr(vm,"write_hashes",lambda:None)
+    def fake_vbox(argv,**kwargs): return type("Result",(),{"returncode":0,"stderr":""})()
+    def timeout(*args): raise TimeoutError("timeout esperando SSH: esperado 17 s, transcurrido 17 s; causa: reset")
+    args=vm.parse_args(["--fingerprint","SHA256:abc","--reps","1","--states","sshmaxauth-pass","--boot-timeout","17"])
+    assert vm.run(args,password="secret",vbox=fake_vbox,connector=timeout)==1
+    with (tmp_path/"corridas.csv").open(newline="") as handle: row=next(csv.DictReader(handle))
+    assert row["verify_ok"]==""
+    assert "espera de SSH" in row["notes"] and "estado=sshmaxauth-pass" in row["notes"]
+    assert "esperado 17 s" in row["notes"] and "transcurrido 17 s" in row["notes"]
+    output=capsys.readouterr().err
+    assert "paso=espera de SSH" in output and "repetición=1" in output
