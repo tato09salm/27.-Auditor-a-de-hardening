@@ -1,0 +1,6 @@
+--- Starting Evaluation ---
+
+Title	Set SSH authentication attempt limit
+Rule	xccdf_org.ssgproject.content_rule_sshd_set_max_auth_tries
+Result	pass
+

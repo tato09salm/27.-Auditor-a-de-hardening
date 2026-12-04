@@ -1,0 +1,15 @@
+﻿control_code,check_key,status,observed_value,error_message,duration_ms,mode,ubuntu_version,checked_at_utc
+SSH-ROOT,ssh_root_login,failed,PermitRootLogin = without-password,,531,sudo,Ubuntu 24.04.5 LTS,2026-12-04T02:37:33.745457+00:00
+SSH-MAXAUTH,ssh_max_auth_tries,failed,MaxAuthTries = 6 (máximo 4),,203,sudo,Ubuntu 24.04.5 LTS,2026-12-04T02:37:33.952198+00:00
+SSH-EMPTY,ssh_permit_empty_passwords,passed,PermitEmptyPasswords = no,,405,sudo,Ubuntu 24.04.5 LTS,2026-12-04T02:37:34.348380+00:00
+SSH-KEYONLY,ssh_password_authentication,failed,PasswordAuthentication = yes; PubkeyAuthentication = yes,,609,sudo,Ubuntu 24.04.5 LTS,2026-12-04T02:37:34.966304+00:00
+AUTH-PWQUALITY,password_quality,failed,No existe /etc/security/pwquality.conf legible; no se puede demostrar la política.,,297,sudo,Ubuntu 24.04.5 LTS,2026-12-04T02:37:35.265223+00:00
+AUTH-FAILLOCK,account_lockout,failed,pam_faillock ausente; deny=no definido; unlock_time=no definido.,,296,sudo,Ubuntu 24.04.5 LTS,2026-12-04T02:37:35.551994+00:00
+FW-ENABLED,firewall_enabled,passed,"UFW conf=yes, servicio=active, arranque=enabled.",,655,sudo,Ubuntu 24.04.5 LTS,2026-12-04T02:37:36.222384+00:00
+FW-DEFAULT,firewall_default_deny,failed,Fuente=ufw; estado UFW=active; política efectiva de entrada=allow; DEFAULT_INPUT_POLICY=accept; DEFAULT_FORWARD_POLICY=drop (informativo).,,2640,sudo,Ubuntu 24.04.5 LTS,2026-12-04T02:37:38.852485+00:00
+UPDATES,pending_updates,failed,123 paquete(s) actualizables; máximo permitido 0.,,13359,sudo,Ubuntu 24.04.5 LTS,2026-12-04T02:37:52.208058+00:00
+SHADOW-PERMS,shadow_permissions,passed,"/etc/shadow modo 640, propietario root:shadow.",,453,sudo,Ubuntu 24.04.5 LTS,2026-12-04T02:37:52.661862+00:00
+LOGGING,logging_enabled,passed,"rsyslog instalado=True, activo=True, habilitado=True.",,625,sudo,Ubuntu 24.04.5 LTS,2026-12-04T02:37:53.289867+00:00
+AUDITD,auditd_enabled,passed,"auditd instalado=True, activo=True, habilitado=True.",,406,sudo,Ubuntu 24.04.5 LTS,2026-12-04T02:37:53.693957+00:00
+ASLR,aslr_enabled,passed,kernel.randomize_va_space = 2 (esperado 2).,,359,sudo,Ubuntu 24.04.5 LTS,2026-12-04T02:37:54.053058+00:00
+SERVICES,unnecessary_services,passed,Sin servicios de riesgo habilitados.,,8078,sudo,Ubuntu 24.04.5 LTS,2026-12-04T02:38:02.131166+00:00
