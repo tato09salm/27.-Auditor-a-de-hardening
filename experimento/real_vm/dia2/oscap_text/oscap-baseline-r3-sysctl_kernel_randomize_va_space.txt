@@ -1,0 +1,6 @@
+--- Starting Evaluation ---
+
+Title	Enable Randomized Layout of Virtual Address Space
+Rule	xccdf_org.ssgproject.content_rule_sysctl_kernel_randomize_va_space
+Result	fail
+

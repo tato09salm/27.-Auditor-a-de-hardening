@@ -1,0 +1,6 @@
+--- Starting Evaluation ---
+
+Title	Verify ufw Active
+Rule	xccdf_org.ssgproject.content_rule_check_ufw_active
+Result	pass
+

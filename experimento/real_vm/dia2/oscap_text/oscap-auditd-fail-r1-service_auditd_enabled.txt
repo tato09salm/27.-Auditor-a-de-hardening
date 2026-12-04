@@ -1,0 +1,7 @@
+--- Starting Evaluation ---
+
+Title	Enable auditd Service
+Rule	xccdf_org.ssgproject.content_rule_service_auditd_enabled
+Result	fail
+
+W: oscap: Rule 'xccdf_org.ssgproject.content_rule_service_auditd_enabled' requires rule 'xccdf_org.ssgproject.content_rule_package_audit_installed', but it hasn't been specified using the '--rule' option.

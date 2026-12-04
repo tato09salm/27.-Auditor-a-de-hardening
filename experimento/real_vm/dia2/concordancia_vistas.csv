@@ -1,0 +1,7 @@
+view,fwdefault_scope,evaluator,numerador,denominador,filas_discrepantes
+original,original,sudo,53,53,
+original,original,unprivileged,50,53,fwdefault-deny:1;fwdefault-deny:2;fwdefault-deny:3
+original,original,oscap,50,53,fwdefault-deny:1;fwdefault-deny:2;fwdefault-deny:3
+alcance_corregido,exclude,sudo,50,50,
+alcance_corregido,exclude,unprivileged,50,50,
+alcance_corregido,exclude,oscap,50,50,

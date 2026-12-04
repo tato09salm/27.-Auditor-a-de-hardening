@@ -1,0 +1,6 @@
+--- Starting Evaluation ---
+
+Title	Enable rsyslog Service
+Rule	xccdf_org.ssgproject.content_rule_service_rsyslog_enabled
+Result	pass
+

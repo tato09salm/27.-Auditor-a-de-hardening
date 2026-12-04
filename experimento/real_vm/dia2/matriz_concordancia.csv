@@ -1,0 +1,7 @@
+truth_source,evaluator,true_pass,false_pass,true_fail,false_fail
+cac,engine_sudo,12,0,9,0
+cac,engine_unprivileged,9,0,9,3
+cac,oscap,9,0,9,3
+own,engine_sudo,14,0,18,0
+own,engine_unprivileged,14,0,18,0
+own,oscap,14,0,18,0

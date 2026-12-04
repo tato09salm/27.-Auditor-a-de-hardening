@@ -1,0 +1,6 @@
+--- Starting Evaluation ---
+
+Title	Verify Permissions on shadow File
+Rule	xccdf_org.ssgproject.content_rule_file_permissions_etc_shadow
+Result	pass
+

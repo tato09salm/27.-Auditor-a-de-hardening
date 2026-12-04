@@ -1,0 +1,7 @@
+view,state_id,rep,evaluator,expected,observed,clasificacion_desacuerdo
+original,fwdefault-deny,1,unprivileged,pass,failed,limitacion_privilegios
+original,fwdefault-deny,2,unprivileged,pass,failed,limitacion_privilegios
+original,fwdefault-deny,3,unprivileged,pass,failed,limitacion_privilegios
+original,fwdefault-deny,1,oscap,pass,fail,alcance_distinto_escenario_regla
+original,fwdefault-deny,2,oscap,pass,fail,alcance_distinto_escenario_regla
+original,fwdefault-deny,3,oscap,pass,fail,alcance_distinto_escenario_regla

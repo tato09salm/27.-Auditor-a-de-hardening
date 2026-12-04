@@ -43,12 +43,85 @@ def test_analysis_agreement_and_source_separated_matrix():
     rows=[dict(state_id="x",control_code="C",rep="1",scenario_expected="pass",truth_source="cac",verify_ok="ok",engine_sudo_status="passed",engine_unpriv_status="failed",oscap_result="pass"),
           dict(state_id="y",control_code="C",rep="1",scenario_expected="fail",truth_source="own",verify_ok="ok",engine_sudo_status="failed",engine_unpriv_status="passed",oscap_result="fail"),
           dict(state_id="baseline",control_code="C",rep="1",scenario_expected="baseline",truth_source="none",verify_ok="ok",engine_sudo_status="passed",engine_unpriv_status="passed",oscap_result="pass")]
-    summary,matrix=analysis.analyze(rows)
+    summary,matrix,_,details=analysis.analyze(rows)
     result=next(r for r in summary if r["state_id"]=="x")
     assert result["concordancia_sudo"]=="true"
     assert result["concordancia_unprivileged"]=="false"
     assert {(r["truth_source"],r["evaluator"]) for r in matrix}=={(s,e) for s in ("cac","own") for e in ("engine_sudo","engine_unprivileged","oscap")}
     assert sum(r["true_pass"]+r["true_fail"]+r["false_pass"]+r["false_fail"] for r in matrix)==6
+    assert all(r["clasificacion_desacuerdo"].strip() for r in details)
+
+def test_analysis_counts_only_valid_repetitions_and_classifies_every_discrepancy():
+    rows=[]
+    for rep,verify,priv,unpriv,oscap in [
+        (1,"ok","passed","failed","fail"),
+        (2,"ok","passed","failed","fail"),
+        (3,"verify_failed","","",""),
+    ]:
+        rows.append(dict(state_id="fwdefault-deny",rep=str(rep),control_code="FW-DEFAULT",scenario_expected="pass",truth_source="cac",verify_ok=verify,engine_sudo_status=priv,engine_unpriv_status=unpriv,oscap_result=oscap))
+    summary,_,views,details=analysis.analyze(rows)
+    item=summary[0]
+    assert (item["n_repeticiones"],item["n_validas"],item["n_invalidas"])==(3,2,1)
+    assert item["sudo_identico"]=="true"
+    assert item["unprivileged_identico"]=="true"
+    assert not [r for r in details if r["evaluator"]=="sudo"]
+    assert {r["clasificacion_desacuerdo"] for r in details if r["evaluator"]=="unprivileged"}=={"limitacion_privilegios"}
+    assert {r["clasificacion_desacuerdo"] for r in details if r["evaluator"]=="oscap"}=={"alcance_distinto_escenario_regla"}
+    assert all(r["clasificacion_desacuerdo"] for r in details)
+    corrected={r["evaluator"]:r for r in views if r["view"]=="alcance_corregido"}
+    assert all(r["denominador"]==0 and r["numerador"]==0 and not r["filas_discrepantes"] for r in corrected.values())
+
+def test_analysis_relabels_scope_mismatch_explicitly():
+    row=dict(state_id="fwdefault-deny",rep="1",control_code="FW-DEFAULT",scenario_expected="pass",truth_source="cac",verify_ok="ok",engine_sudo_status="passed",engine_unpriv_status="failed",oscap_result="fail")
+    _,_,views,details=analysis.analyze([row],fwdefault_scope="relabel")
+    assert any(r["view"]=="alcance_corregido" and r["fwdefault_scope"]=="relabel" for r in views)
+    assert [(r["view"],r["evaluator"],r["clasificacion_desacuerdo"]) for r in details if r["evaluator"]=="sudo"]==[("alcance_corregido","sudo","motor_evalua_solo_entrada")]
+    assert all(r["clasificacion_desacuerdo"] for r in details)
+
+def test_main_reports_real_vm_matrix_totals_and_classified_discrepancies(tmp_path):
+    source=Path(analysis.SOURCE)
+    summary_path=tmp_path/"resumen.csv"; matrix_path=tmp_path/"matriz.csv"
+    views_path=tmp_path/"vistas.csv"; discrepancies_path=tmp_path/"discrepancias.csv"
+    assert analysis.main(["--input",str(source),"--summary",str(summary_path),"--matrix",str(matrix_path),
+                          "--report",str(views_path),"--discrepancies",str(discrepancies_path)])==0
+    with matrix_path.open(encoding="utf-8",newline="") as f: matrix=list(csv.DictReader(f))
+    with views_path.open(encoding="utf-8",newline="") as f: views=list(csv.DictReader(f))
+    with discrepancies_path.open(encoding="utf-8",newline="") as f: discrepancies=list(csv.DictReader(f))
+    buckets=("true_pass","false_pass","true_fail","false_fail")
+    aliases={"sudo":"engine_sudo","unprivileged":"engine_unprivileged","oscap":"oscap"}
+    for view in views:
+        evaluator=view["evaluator"]
+        original=[r for r in matrix if r["evaluator"]==aliases[evaluator]]
+        original_den=sum(int(r[k]) for r in original for k in buckets)
+        original_num=sum(int(r[k]) for r in original for k in ("true_pass","true_fail"))
+        expected_den=original_den; expected_num=original_num
+        if view["view"]=="alcance_corregido":
+            with source.open(encoding="utf-8-sig",newline="") as f: raw=list(csv.DictReader(f))
+            scoped=[r for r in raw if r["state_id"]=="fwdefault-deny" and r["verify_ok"]=="ok" and r["truth_source"] in ("cac","own")]
+            expected_den-=sum(1 for r in scoped if r["oscap_result" if evaluator=="oscap" else {"sudo":"engine_sudo_status","unprivileged":"engine_unpriv_status"}[evaluator]] in ("pass","passed","fail","failed"))
+            expected_num-=sum(1 for r in scoped if r["scenario_expected"]==("pass" if evaluator=="oscap" else "pass") and r[{"sudo":"engine_sudo_status","unprivileged":"engine_unpriv_status","oscap":"oscap_result"}[evaluator]] in ("pass","passed"))
+        assert int(view["denominador"])==expected_den
+        assert int(view["numerador"])==expected_num
+        assert int(view["denominador"])>0
+    original={(r["evaluator"]):r for r in views if r["view"]=="original"}
+    assert {e:(int(r["numerador"]),int(r["denominador"])) for e,r in original.items()}=={
+        "sudo":(53,53),"unprivileged":(50,53),"oscap":(50,53)}
+    assert original["sudo"]["filas_discrepantes"]==""
+    assert original["unprivileged"]["filas_discrepantes"]=="fwdefault-deny:1;fwdefault-deny:2;fwdefault-deny:3"
+    assert original["oscap"]["filas_discrepantes"]=="fwdefault-deny:1;fwdefault-deny:2;fwdefault-deny:3"
+    assert discrepancies and all(r["clasificacion_desacuerdo"].strip() for r in discrepancies)
+    assert not any(r["view"]=="original" and r["evaluator"]=="sudo" for r in discrepancies)
+    for evaluator,label in (("unprivileged","limitacion_privilegios"),("oscap","alcance_distinto_escenario_regla")):
+        matches=[r for r in discrepancies if r["view"]=="original" and r["state_id"]=="fwdefault-deny" and r["evaluator"]==evaluator]
+        assert len(matches)==3 and all(r["clasificacion_desacuerdo"]==label for r in matches)
+
+def test_main_relabel_adds_sudo_scope_discrepancy_only_to_corrected_view(tmp_path):
+    paths={key:tmp_path/f"{key}.csv" for key in ("summary","matrix","report","discrepancies")}
+    assert analysis.main(["--input",str(analysis.SOURCE),"--summary",str(paths["summary"]),"--matrix",str(paths["matrix"]),
+                          "--report",str(paths["report"]),"--discrepancies",str(paths["discrepancies"]),"--fwdefault-scope","relabel"])==0
+    with paths["discrepancies"].open(encoding="utf-8",newline="") as f: rows=list(csv.DictReader(f))
+    sudo=[r for r in rows if r["state_id"]=="fwdefault-deny" and r["evaluator"]=="sudo"]
+    assert len(sudo)==3 and all(r["view"]=="alcance_corregido" and r["clasificacion_desacuerdo"]=="motor_evalua_solo_entrada" for r in sudo)
 
 def test_resume_only_skips_complete_pairs(tmp_path):
     path=tmp_path/"corridas.csv"

@@ -1,0 +1,15 @@
+﻿control_code,check_key,status,observed_value,error_message,duration_ms,mode,ubuntu_version,checked_at_utc
+SSH-ROOT,ssh_root_login,failed,PermitRootLogin = without-password,,202,sudo,Ubuntu 24.04.5 LTS,2026-12-04T09:24:58.968090+00:00
+SSH-MAXAUTH,ssh_max_auth_tries,failed,MaxAuthTries = 6 (máximo 4),,312,sudo,Ubuntu 24.04.5 LTS,2026-12-04T09:24:59.275467+00:00
+SSH-EMPTY,ssh_permit_empty_passwords,passed,PermitEmptyPasswords = no,,360,sudo,Ubuntu 24.04.5 LTS,2026-12-04T09:24:59.642426+00:00
+SSH-KEYONLY,ssh_password_authentication,failed,PasswordAuthentication = yes; PubkeyAuthentication = yes,,483,sudo,Ubuntu 24.04.5 LTS,2026-12-04T09:25:00.125607+00:00
+AUTH-PWQUALITY,password_quality,failed,No existe /etc/security/pwquality.conf legible; no se puede demostrar la política.,,328,sudo,Ubuntu 24.04.5 LTS,2026-12-04T09:25:00.446532+00:00
+AUTH-FAILLOCK,account_lockout,failed,pam_faillock ausente; deny=no definido; unlock_time=no definido.,,171,sudo,Ubuntu 24.04.5 LTS,2026-12-04T09:25:00.619361+00:00
+FW-ENABLED,firewall_enabled,failed,"UFW conf=no, servicio=active, arranque=enabled.",,421,sudo,Ubuntu 24.04.5 LTS,2026-12-04T09:25:01.050039+00:00
+FW-DEFAULT,firewall_default_deny,failed,Fuente=iptables; estado UFW=inactive; política efectiva de entrada=accept; DEFAULT_INPUT_POLICY=drop; DEFAULT_FORWARD_POLICY=drop (informativo).,,1608,sudo,Ubuntu 24.04.5 LTS,2026-12-04T09:25:02.649124+00:00
+UPDATES,pending_updates,not_evaluated,No se pudo ejecutar la comprobación.,La ejecución del control excedió el tiempo o se interrumpió la conexión.,0,sudo,Ubuntu 24.04.5 LTS,2026-12-04T09:25:22.670454+00:00
+SHADOW-PERMS,shadow_permissions,passed,"/etc/shadow modo 640, propietario root:shadow.",,187,sudo,Ubuntu 24.04.5 LTS,2026-12-04T09:25:22.856117+00:00
+LOGGING,logging_enabled,passed,"rsyslog instalado=True, activo=True, habilitado=True.",,250,sudo,Ubuntu 24.04.5 LTS,2026-12-04T09:25:23.106633+00:00
+AUDITD,auditd_enabled,passed,"auditd instalado=True, activo=True, habilitado=True.",,234,sudo,Ubuntu 24.04.5 LTS,2026-12-04T09:25:23.333244+00:00
+ASLR,aslr_enabled,passed,kernel.randomize_va_space = 2 (esperado 2).,,94,sudo,Ubuntu 24.04.5 LTS,2026-12-04T09:25:23.427665+00:00
+SERVICES,unnecessary_services,passed,Sin servicios de riesgo habilitados.,,8625,sudo,Ubuntu 24.04.5 LTS,2026-12-04T09:25:32.056522+00:00

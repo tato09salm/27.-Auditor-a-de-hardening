@@ -1,0 +1,15 @@
+﻿control_code,check_key,status,observed_value,error_message,duration_ms,mode,ubuntu_version,checked_at_utc
+SSH-ROOT,ssh_root_login,passed,PermitRootLogin = no,,467,unprivileged,Ubuntu 24.04.5 LTS,2026-12-04T13:55:13.977095+00:00
+SSH-MAXAUTH,ssh_max_auth_tries,failed,MaxAuthTries no definido; valor por defecto (6) supera 4.,,563,unprivileged,Ubuntu 24.04.5 LTS,2026-12-04T13:55:14.538183+00:00
+SSH-EMPTY,ssh_permit_empty_passwords,passed,PermitEmptyPasswords no definido; valor por defecto 'no'.,,547,unprivileged,Ubuntu 24.04.5 LTS,2026-12-04T13:55:15.089904+00:00
+SSH-KEYONLY,ssh_password_authentication,failed,PasswordAuthentication = yes (default); PubkeyAuthentication = default,,905,unprivileged,Ubuntu 24.04.5 LTS,2026-12-04T13:55:16.003646+00:00
+AUTH-PWQUALITY,password_quality,failed,No existe /etc/security/pwquality.conf legible; no se puede demostrar la política.,,858,unprivileged,Ubuntu 24.04.5 LTS,2026-12-04T13:55:16.853045+00:00
+AUTH-FAILLOCK,account_lockout,failed,pam_faillock ausente; deny=no definido; unlock_time=no definido.,,235,unprivileged,Ubuntu 24.04.5 LTS,2026-12-04T13:55:17.094485+00:00
+FW-ENABLED,firewall_enabled,failed,"UFW conf=no, servicio=active, arranque=enabled.",,343,unprivileged,Ubuntu 24.04.5 LTS,2026-12-04T13:55:17.435936+00:00
+FW-DEFAULT,firewall_default_deny,not_evaluated,No se pudo ejecutar la comprobación.,La ejecución del control excedió el tiempo o se interrumpió la conexión.,0,unprivileged,Ubuntu 24.04.5 LTS,2026-12-04T13:55:37.950359+00:00
+UPDATES,pending_updates,not_evaluated,No se pudo ejecutar la comprobación.,La ejecución del control excedió el tiempo o se interrumpió la conexión.,0,unprivileged,Ubuntu 24.04.5 LTS,2026-12-04T13:55:57.960908+00:00
+SHADOW-PERMS,shadow_permissions,not_evaluated,No se pudo ejecutar la comprobación.,La ejecución del control excedió el tiempo o se interrumpió la conexión.,0,unprivileged,Ubuntu 24.04.5 LTS,2026-12-04T13:56:17.978253+00:00
+LOGGING,logging_enabled,not_evaluated,No se pudo ejecutar la comprobación.,La ejecución del control excedió el tiempo o se interrumpió la conexión.,0,unprivileged,Ubuntu 24.04.5 LTS,2026-12-04T13:56:38.006013+00:00
+AUDITD,auditd_enabled,not_evaluated,No se pudo ejecutar la comprobación.,La ejecución del control excedió el tiempo o se interrumpió la conexión.,0,unprivileged,Ubuntu 24.04.5 LTS,2026-12-04T13:56:58.094789+00:00
+ASLR,aslr_enabled,not_evaluated,No se pudo ejecutar la comprobación.,La ejecución del control excedió el tiempo o se interrumpió la conexión.,0,unprivileged,Ubuntu 24.04.5 LTS,2026-12-04T13:57:18.118906+00:00
+SERVICES,unnecessary_services,not_evaluated,No se pudo ejecutar la comprobación.,La ejecución del control excedió el tiempo o se interrumpió la conexión.,0,unprivileged,Ubuntu 24.04.5 LTS,2026-12-04T13:57:38.198511+00:00

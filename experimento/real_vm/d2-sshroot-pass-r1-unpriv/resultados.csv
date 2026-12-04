@@ -1,0 +1,15 @@
+﻿control_code,check_key,status,observed_value,error_message,duration_ms,mode,ubuntu_version,checked_at_utc
+SSH-ROOT,ssh_root_login,passed,PermitRootLogin = no,,156,unprivileged,Ubuntu 24.04.5 LTS,2026-12-04T08:15:19.571576+00:00
+SSH-MAXAUTH,ssh_max_auth_tries,failed,MaxAuthTries no definido; valor por defecto (6) supera 4.,,280,unprivileged,Ubuntu 24.04.5 LTS,2026-12-04T08:15:19.849508+00:00
+SSH-EMPTY,ssh_permit_empty_passwords,passed,PermitEmptyPasswords no definido; valor por defecto 'no'.,,250,unprivileged,Ubuntu 24.04.5 LTS,2026-12-04T08:15:20.100505+00:00
+SSH-KEYONLY,ssh_password_authentication,failed,PasswordAuthentication = yes (default); PubkeyAuthentication = default,,171,unprivileged,Ubuntu 24.04.5 LTS,2026-12-04T08:15:20.275278+00:00
+AUTH-PWQUALITY,password_quality,failed,No existe /etc/security/pwquality.conf legible; no se puede demostrar la política.,,110,unprivileged,Ubuntu 24.04.5 LTS,2026-12-04T08:15:20.394817+00:00
+AUTH-FAILLOCK,account_lockout,failed,pam_faillock ausente; deny=no definido; unlock_time=no definido.,,157,unprivileged,Ubuntu 24.04.5 LTS,2026-12-04T08:15:20.561100+00:00
+FW-ENABLED,firewall_enabled,failed,"UFW conf=no, servicio=active, arranque=enabled.",,405,unprivileged,Ubuntu 24.04.5 LTS,2026-12-04T08:15:20.969111+00:00
+FW-DEFAULT,firewall_default_deny,failed,No se puede demostrar la política efectiva de entrada. Fuente=indeterminada; DEFAULT_INPUT_POLICY=drop; DEFAULT_FORWARD_POLICY=drop (informativo).,No se puede demostrar la política efectiva de entrada,312,unprivileged,Ubuntu 24.04.5 LTS,2026-12-04T08:15:21.271569+00:00
+UPDATES,pending_updates,failed,97 paquete(s) actualizables; máximo permitido 0.,,10453,unprivileged,Ubuntu 24.04.5 LTS,2026-12-04T08:15:31.726925+00:00
+SHADOW-PERMS,shadow_permissions,passed,"/etc/shadow modo 640, propietario root:shadow.",,109,unprivileged,Ubuntu 24.04.5 LTS,2026-12-04T08:15:31.836773+00:00
+LOGGING,logging_enabled,passed,"rsyslog instalado=True, activo=True, habilitado=True.",,203,unprivileged,Ubuntu 24.04.5 LTS,2026-12-04T08:15:32.041500+00:00
+AUDITD,auditd_enabled,passed,"auditd instalado=True, activo=True, habilitado=True.",,233,unprivileged,Ubuntu 24.04.5 LTS,2026-12-04T08:15:32.274200+00:00
+ASLR,aslr_enabled,passed,kernel.randomize_va_space = 2 (esperado 2).,,78,unprivileged,Ubuntu 24.04.5 LTS,2026-12-04T08:15:32.348782+00:00
+SERVICES,unnecessary_services,passed,Sin servicios de riesgo habilitados.,,3796,unprivileged,Ubuntu 24.04.5 LTS,2026-12-04T08:15:36.153464+00:00

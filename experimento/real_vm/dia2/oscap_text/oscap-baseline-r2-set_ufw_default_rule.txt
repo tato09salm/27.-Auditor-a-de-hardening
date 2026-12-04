@@ -1,0 +1,6 @@
+--- Starting Evaluation ---
+
+Title	Ensure ufw Default Deny Firewall Policy
+Rule	xccdf_org.ssgproject.content_rule_set_ufw_default_rule
+Result	fail
+
