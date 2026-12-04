@@ -72,7 +72,7 @@ STATES = [
 def parse_args(argv=None):
  p=argparse.ArgumentParser(description=__doc__); p.add_argument("--vm",default="ubuntu-fugas"); p.add_argument("--snapshot",default="dia2-rapido")
  p.add_argument("--vboxmanage",default=r"C:\Program Files\Oracle\VirtualBox\VBoxManage.exe"); p.add_argument("--host",default="127.0.0.1"); p.add_argument("--port",type=int,default=2222)
- p.add_argument("--user",default="usuario"); p.add_argument("--fingerprint",required=True); p.add_argument("--reps",type=int,default=3); p.add_argument("--states",nargs="*"); p.add_argument("--dry-run",action="store_true"); p.add_argument("--overwrite",action="store_true")
+ p.add_argument("--user",default="usuario"); p.add_argument("--fingerprint",required=True); p.add_argument("--reps",type=int,default=3); p.add_argument("--states",nargs="*"); p.add_argument("--dry-run",action="store_true"); p.add_argument("--overwrite",action="store_true"); p.add_argument("--only-missing",action="store_true")
  p.add_argument("--boot-timeout",type=int,default=600); p.add_argument("--verbose",action="store_true"); p.add_argument("--fail-fast",action="store_true"); return p.parse_args(argv)
 
 class PinnedEd25519Policy(PinnedFingerprintPolicy):
@@ -204,6 +204,18 @@ def completed_pairs(path):
      completed.add((row["state_id"],int(row["rep"])))
  return completed
 
+def valid_pairs(path):
+ """Pairs whose every row has successful verification, OpenSCAP data and no note."""
+ grouped={}
+ if path.exists():
+  with path.open(encoding="utf-8-sig",newline="") as handle:
+   for row in csv.DictReader(handle):
+    pair=(row.get("state_id"),int(row.get("rep",0)))
+    grouped.setdefault(pair,[]).append(row)
+ return {pair for pair,rows in grouped.items() if rows and all(
+  not (row.get("notes") or "").strip() and row.get("verify_ok")=="ok" and
+  (row.get("oscap_result") or "").strip() for row in rows)}
+
 class PairCsvWriter:
  """Persists each pair idempotently while retaining multiple control rows (baseline)."""
  def __init__(self,path,fieldnames=COLUMNS):
@@ -241,23 +253,26 @@ def _safe_summary(exc,password):
  if password: message=message.replace(password,"[REDACTADO]")
  return message[:500]
 
-def _failure_row(writer,handle,s,n,step,cause,started,started_utc,password,clock):
+def _failure_row(writer,handle,s,n,step,cause,started,started_utc,password,clock,*,retry_note=""):
  elapsed=max(0,clock()-started); summary=_safe_summary(cause,password)
- notes=f"paso={step}; estado={s['id']}; repetición={n}; transcurrido={elapsed:.1f} s; causa={summary}"
+ notes=f"paso={step}; estado={s['id']}; repetición={n}; transcurrido={elapsed:.1f} s; causa={summary}{retry_note}"
  writer.writerow(dict(state_id=s["id"],rep=n,control_code=s["control"],scenario_expected=s["expected"],truth_source=s["truth"],verify_ok="",
   engine_sudo_status="",engine_sudo_observed="",engine_unpriv_status="",engine_unpriv_observed="",oscap_rule=s["rule"],oscap_result="",
   started_utc=started_utc,finished_utc=datetime.now(timezone.utc).isoformat(),notes=notes)); handle.flush()
  print(f"Error: paso={step}; estado={s['id']}; repetición={n}; causa={summary}",file=sys.stderr)
 
 def run(args, *, password=None, vbox=subprocess.run, sleep=time.sleep, connector=ssh_connect,
-        clock=time.monotonic, verbose=None, fail_fast=None, engine_runner=subprocess.run):
+        clock=time.monotonic, verbose=None, fail_fast=None, engine_runner=subprocess.run, _retry_attempt=0, _rep_offset=0):
  if args.reps<1: raise ValueError("--reps debe ser positivo")
  if args.boot_timeout<1: raise ValueError("--boot-timeout debe ser positivo")
  verbose=args.verbose if verbose is None else verbose; fail_fast=args.fail_fast if fail_fast is None else fail_fast
  selected=[s for s in STATES if not args.states or s["id"] in args.states]
  unknown=set(args.states or [])-{s["id"] for s in STATES}
  if unknown: raise ValueError("Estado desconocido")
- plan=[(s,n) for n in range(1,args.reps+1) for s in selected]
+ plan=[(s,n+_rep_offset) for n in range(1,args.reps+1) for s in selected]
+ if args.only_missing:
+  valid=valid_pairs(DAY2/"corridas.csv")
+  plan=[(s,n) for s,n in plan if (s["id"],n) not in valid]
  if args.dry_run:
   for s,n in plan: print(f"rep={n} estado={s['id']} escenario={s['script'] or 'baseline'}")
   return 0
@@ -269,7 +284,7 @@ def run(args, *, password=None, vbox=subprocess.run, sleep=time.sleep, connector
   writer=f
   failures=0
   for s,n in plan:
-   if not args.overwrite and (s["id"],n) in completed: continue
+   if not args.only_missing and not args.overwrite and (s["id"],n) in completed: continue
    writer.begin_pair(s["id"],n)
    started=clock(); started_utc=datetime.fromtimestamp(time.time(),timezone.utc).isoformat(); step="restore"; client=None; verify="ok"
    try:
@@ -326,10 +341,27 @@ def run(args, *, password=None, vbox=subprocess.run, sleep=time.sleep, connector
       writer.writerow(dict(state_id=s["id"],rep=n,control_code=code,scenario_expected=s["expected"],truth_source=s["truth"],verify_ok=verify,
        engine_sudo_status=a.get("status",""),engine_sudo_observed=a.get("observed_value",""),engine_unpriv_status=b.get("status",""),engine_unpriv_observed=b.get("observed_value",""),oscap_rule=rule,oscap_result=result,started_utc=started_utc,finished_utc=datetime.now(timezone.utc).isoformat(),notes="")); f.flush()
    except Exception as exc:
-    failures+=1
     failure_step=exc.step if isinstance(exc,StepFailure) else step
     cause=exc.cause if isinstance(exc,StepFailure) else exc
-    _failure_row(writer,f,s,n,failure_step,cause,started,started_utc,password,clock)
+    detail=str(cause).casefold()
+    retryable=(failure_step=="espera de SSH" and (isinstance(cause,TimeoutError) or "timeout esperando ssh" in detail)) or (failure_step=="OpenSCAP" and "timeout opening channel" in detail)
+    if retryable and _retry_attempt==0:
+     if client is not None:
+      try: client.close()
+      except Exception: pass
+      client=None
+     retry_args=argparse.Namespace(**vars(args)); retry_args.states=[s["id"]]; retry_args.reps=1
+     retry_args.only_missing=False; retry_args.overwrite=True
+     retry_status=run(retry_args,password=password,vbox=vbox,sleep=sleep,connector=connector,clock=clock,
+                      verbose=verbose,fail_fast=fail_fast,engine_runner=engine_runner,_retry_attempt=1,_rep_offset=n-1)
+     with path.open(encoding="utf-8-sig",newline="") as handle: writer.rows=list(csv.DictReader(handle))
+     writer.active=None; writer.active_rows=[]
+     if retry_status: failures+=1
+     if retry_status and fail_fast: break
+     continue
+    failures+=1
+    _failure_row(writer,f,s,n,failure_step,cause,started,started_utc,password,clock,
+                 retry_note="; reintento=1" if retryable and _retry_attempt==1 else "")
     if verbose:
      rendered=traceback.format_exc()
      if password: rendered=rendered.replace(password,"[REDACTADO]")

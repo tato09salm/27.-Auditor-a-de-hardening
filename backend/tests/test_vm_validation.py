@@ -59,6 +59,66 @@ def test_resume_only_skips_complete_pairs(tmp_path):
         writer.writerow(dict(state_id="partial",rep=1,verify_ok="ok",engine_sudo_status="passed"))
     assert vm.completed_pairs(path)=={("done",1)}
 
+def test_only_missing_selects_absent_or_invalid_pairs(tmp_path):
+    path=tmp_path/"corridas.csv"
+    fields=["state_id","rep","verify_ok","oscap_result","notes"]
+    with path.open("w",newline="") as f:
+        writer=csv.DictWriter(f,fieldnames=fields); writer.writeheader()
+        writer.writerow(dict(state_id="valid",rep=1,verify_ok="ok",oscap_result="pass",notes=""))
+        writer.writerow(dict(state_id="noted",rep=1,verify_ok="ok",oscap_result="pass",notes="warning"))
+        writer.writerow(dict(state_id="unverified",rep=1,verify_ok="verify_failed",oscap_result="pass",notes=""))
+        writer.writerow(dict(state_id="no_oscap",rep=1,verify_ok="ok",oscap_result="",notes=""))
+    assert vm.valid_pairs(path)=={("valid",1)}
+
+def test_only_missing_dry_run_preserves_valid_pairs_and_includes_failed_rows(tmp_path,monkeypatch,capsys):
+    day2=tmp_path/"dia2"; day2.mkdir(); monkeypatch.setattr(vm,"DAY2",day2)
+    with (day2/"corridas.csv").open("w",newline="") as f:
+        writer=csv.DictWriter(f,fieldnames=vm.COLUMNS); writer.writeheader()
+        writer.writerow(dict(state_id="sshroot-pass",rep=1,verify_ok="ok",oscap_result="pass",notes=""))
+        writer.writerow(dict(state_id="sshroot-fail",rep=1,verify_ok="verify_failed",oscap_result="",notes="broken"))
+    args=vm.parse_args(["--fingerprint","SHA256:abc","--reps","1","--states","sshroot-pass","sshroot-fail","--only-missing","--dry-run"])
+    assert vm.run(args)==0
+    output=capsys.readouterr().out
+    assert "sshroot-pass" not in output
+    assert "sshroot-fail" in output
+
+def test_ssh_timeout_retries_full_pair_once_and_records_retry_note(tmp_path,monkeypatch):
+    monkeypatch.setattr(vm,"DAY2",tmp_path/"dia2"); monkeypatch.setattr(vm,"write_hashes",lambda:None)
+    events=[]
+    def fake_vbox(argv,**kwargs):
+        events.append(tuple(argv[1:3]))
+        return type("Result",(),{"returncode":0,"stderr":""})()
+    def timed_out(*args):
+        events.append(("ssh","timeout"))
+        raise TimeoutError("timeout esperando SSH")
+    args=vm.parse_args(["--fingerprint","SHA256:abc","--reps","1","--states","sshmaxauth-pass"])
+    assert vm.run(args,password="secret",vbox=fake_vbox,connector=timed_out)==1
+    assert events.count(("controlvm","ubuntu-fugas"))==2
+    assert events.count(("snapshot","ubuntu-fugas"))==2
+    with (vm.DAY2/"corridas.csv").open(encoding="utf-8-sig",newline="") as handle:
+        rows=list(csv.DictReader(handle))
+    assert len(rows)==1 and "reintento=1" in rows[0]["notes"]
+
+def test_openscap_channel_timeout_retries_full_pair_once(tmp_path,monkeypatch):
+    monkeypatch.setattr(vm,"DAY2",tmp_path/"dia2"); monkeypatch.setattr(vm,"write_hashes",lambda:None)
+    calls=[]
+    def fake_vbox(argv,**kwargs):
+        calls.append(tuple(argv[1:3]))
+        return type("Result",(),{"returncode":0,"stderr":""})()
+    class Client:
+        def close(self): pass
+    monkeypatch.setattr(vm,"exec_remote",lambda *a,**k: (_ for _ in ()).throw(RuntimeError("Timeout opening channel")))
+    args=vm.parse_args(["--fingerprint","SHA256:abc","--reps","1","--states","baseline"])
+    result=vm.run(args,password="secret",vbox=fake_vbox,connector=lambda *a:Client(),
+                  engine_runner=lambda *a,**k:type("Engine",(),{"returncode":0,"stdout":"","stderr":""})())
+    assert result==1
+    assert calls.count(("controlvm","ubuntu-fugas"))==2
+    assert calls.count(("snapshot","ubuntu-fugas"))==2
+    with (vm.DAY2/"corridas.csv").open(encoding="utf-8-sig",newline="") as handle:
+        rows=list(csv.DictReader(handle))
+    assert len(rows)==1 and "Timeout opening channel" in rows[0]["notes"]
+    assert "reintento=1" in rows[0]["notes"]
+
 def test_failed_verification_skips_engine_and_records_row(tmp_path,monkeypatch):
     scenarios=tmp_path/"scenarios"; scenarios.mkdir(); (scenarios/"ufw_active__correct.pass.sh").write_text("#!/bin/bash\ntrue\n")
     monkeypatch.setattr(vm,"SCENARIOS",scenarios); monkeypatch.setattr(vm,"DAY2",tmp_path/"dia2")
