@@ -1,5 +1,5 @@
 from __future__ import annotations
-import csv, logging, sys
+import csv, logging, shlex, sys
 from pathlib import Path
 import pytest
 
@@ -134,7 +134,7 @@ def test_tcp_probe_retries_before_paramiko_and_suppresses_banner_traceback(first
     assert "traceback" not in (captured.out+captured.err).lower()
 
 def test_boot_timeout_reports_step_elapsed_and_progress(capsys):
-    now=[0]
+    now=[5_000_000]
     def refused(*args,**kwargs): raise ConnectionRefusedError("connection refused")
     args=vm.parse_args(["--fingerprint","SHA256:abc","--boot-timeout","65"])
     with pytest.raises(TimeoutError) as caught:
@@ -143,6 +143,26 @@ def test_boot_timeout_reports_step_elapsed_and_progress(capsys):
     assert "esperado 65 s" in str(caught.value) and "transcurrido 65 s" in str(caught.value)
     assert capsys.readouterr().out.splitlines()==["esperando SSH, 30/65 s","esperando SSH, 60/65 s"]
     assert vm.parse_args(["--fingerprint","SHA256:abc"]).boot_timeout==300
+
+def test_verify_state_runs_one_privileged_command_and_normalizes_results(monkeypatch):
+    state=next(s for s in vm.STATES if s["id"]=="sshmaxauth-pass")
+    calls=[]
+    monkeypatch.setattr(vm,"exec_remote",lambda client,command,password=None:(calls.append((command,password)) or "MAXAUTHtries    4\r\n"))
+    vm.verify_state(state,object(),"secret")
+    assert len(calls)==1 and calls[0][1]=="secret"
+    parsed=shlex.split(calls[0][0])
+    assert parsed[:4]==["sudo","-S","-p",""] and parsed[-1]==state["command"]
+    assert calls[0][0].find(state["command"])>=0
+    assert state["verify"][0] not in (calls[0][0],)
+
+    calls.clear(); raw="secret"+"X"*500
+    monkeypatch.setattr(vm,"exec_remote",lambda client,command,password=None:(calls.append((command,password)) or raw))
+    with pytest.raises(vm.StepFailure) as caught:
+        vm.verify_state(state,object(),"secret")
+    message=str(caught.value.cause)
+    shown=message.partition("salida obtenida: ")[2]
+    assert len(calls)==1 and calls[0][1]=="secret" and shlex.split(calls[0][0])[-1]==state["command"]
+    assert "[REDACTADO]" in shown and "secret" not in shown and len(shown)<=300
 
 def test_step_failure_records_and_continues_but_fail_fast_stops(tmp_path,monkeypatch,capsys):
     monkeypatch.setattr(vm,"DAY2",tmp_path/"normal"); monkeypatch.setattr(vm,"write_hashes",lambda:None)

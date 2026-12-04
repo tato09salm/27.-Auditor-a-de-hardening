@@ -99,7 +99,7 @@ def read_ssh_banner(host,port,timeout,*,socket_connector=socket.create_connectio
 def ssh_connect(args,password,*,client_factory=paramiko.SSHClient,clock=time.monotonic,sleep=time.sleep,
                 timeout=None,socket_connector=socket.create_connection,progress=print):
     total=timeout if timeout is not None else args.boot_timeout
-    started=clock(); deadline=started+total; last="sin banner SSH"; next_progress=30
+    started=clock(); deadline=started+total; last="sin banner SSH"; next_progress=started+30
     transport_logger=logging.getLogger("paramiko.transport"); old_level=transport_logger.level
     transport_logger.setLevel(logging.CRITICAL)
     try:
@@ -135,9 +135,9 @@ def ssh_connect(args,password,*,client_factory=paramiko.SSHClient,clock=time.mon
                         client.close(); raise
             except (OSError,EOFError,ConnectionError) as exc:
                 last=str(exc).replace("\r"," ").replace("\n"," ").strip() or type(exc).__name__
-            now=clock(); elapsed=now-started
-            while now>=next_progress:
-                progress(f"esperando SSH, {next_progress}/{total} s"); next_progress+=30
+            now=clock()
+            while now>=next_progress and next_progress<=deadline:
+                progress(f"esperando SSH, {int(next_progress-started)}/{total} s"); next_progress+=30
             if now<deadline: sleep(min(5,deadline-now,max(.1,next_progress-now)))
         elapsed=max(0,clock()-started)
         raise TimeoutError(f"timeout esperando SSH: esperado {total} s, transcurrido {int(elapsed)} s; causa: {last}")
@@ -153,6 +153,19 @@ def exec_remote(client, command, password=None, *, check=False):
  if check and status:
   raise RuntimeError(f"comando remoto terminó con código {status}: {(stderr or stdout).strip()[:300]}")
  return stdout+stderr
+
+def verify_state(s,client,password):
+    """Run the state's single verification command as root, then match all expected strings."""
+    remote_command="sudo -S -p '' bash -c "+shlex.quote(s["command"])
+    output=exec_remote(client,remote_command,password)
+    safe_output=output.replace(password,"[REDACTADO]") if password else output
+    normalized_output=re.sub(r"\s+"," ",output).strip().casefold()
+    missing=[expected for expected in s["verify"]
+             if re.sub(r"\s+"," ",expected).strip().casefold() not in normalized_output]
+    if missing:
+        raise StepFailure("verificación",RuntimeError(
+            f"no se encontraron {missing!r}; salida obtenida: {safe_output[:300]}"))
+    return output
 
 def parse_oscap(text, rule):
  if re.search(r"error",text,re.I) or re.search(rf"Rule\s+{re.escape(rule)}\s+not found|{re.escape(rule)}.*not.*profile",text,re.I): return "error"
@@ -248,9 +261,7 @@ def run(args, *, password=None, vbox=subprocess.run, sleep=time.sleep, connector
      step="ejecución"
      exec_remote(client,"sudo -S -p '' bash "+shlex.quote(remote),password,check=True)
      step="verificación"
-     outputs=[exec_remote(client,c) for c in s["verify"]]
-     if not all(expected in output for expected,output in zip(s["verify"],outputs)):
-      raise StepFailure("verificación",RuntimeError("la salida no contenía la cadena esperada"))
+     verify_state(s,client,password)
     for mode,suffix,stage in (("sudo","sudo","motor sudo"),("unprivileged","unpriv","motor sin privilegios")):
      step=stage; label=f"d2-{s['id']}-r{n}-{suffix}"
      cmd=[sys.executable,str(RUNNER),"--host",args.host,"--port",str(args.port),"--user",args.user,"--fingerprint",args.fingerprint,"--mode",mode,"--label",label,"--overwrite"]
