@@ -80,6 +80,7 @@ def test_failed_verification_skips_engine_and_records_row(tmp_path,monkeypatch):
     vm.run(args,password="secret-sentinel",vbox=fake_vbox,connector=lambda *a:Client())
     with (vm.DAY2/"corridas.csv").open(newline="") as f: rows=list(csv.DictReader(f))
     assert [call[1] for call in calls]==["controlvm","snapshot","startvm"]
+    assert calls[1][4]=="dia2-rapido"
     assert len(rows)==1 and rows[0]["verify_ok"]==""
     assert rows[0]["engine_sudo_status"]=="" and rows[0]["oscap_result"]==""
 
@@ -142,7 +143,27 @@ def test_boot_timeout_reports_step_elapsed_and_progress(capsys):
                        socket_connector=refused,progress=print)
     assert "esperado 65 s" in str(caught.value) and "transcurrido 65 s" in str(caught.value)
     assert capsys.readouterr().out.splitlines()==["esperando SSH, 30/65 s","esperando SSH, 60/65 s"]
-    assert vm.parse_args(["--fingerprint","SHA256:abc"]).boot_timeout==300
+    defaults=vm.parse_args(["--fingerprint","SHA256:abc"])
+    assert defaults.boot_timeout==600 and defaults.snapshot=="dia2-rapido"
+
+def test_pair_csv_writer_replaces_prior_rows_with_utf8_bom(tmp_path):
+    path=tmp_path/"corridas.csv"
+    with path.open("w",encoding="utf-8-sig",newline="") as handle:
+        writer=csv.DictWriter(handle,fieldnames=vm.COLUMNS); writer.writeheader()
+        writer.writerow(dict(state_id="baseline",rep=1,control_code="OLD-A"))
+        writer.writerow(dict(state_id="baseline",rep=1,control_code="OLD-B"))
+        writer.writerow(dict(state_id="other",rep=1,control_code="KEEP"))
+    with vm.PairCsvWriter(path) as writer:
+        writer.begin_pair("baseline",1)
+        writer.writerow(dict(state_id="baseline",rep=1,control_code="NEW-A"))
+        writer.writerow(dict(state_id="baseline",rep=1,control_code="NEW-B"))
+    raw=path.read_bytes()
+    assert raw.startswith(b"\xef\xbb\xbf")
+    with path.open(encoding="utf-8-sig",newline="") as handle: rows=list(csv.DictReader(handle))
+    assert [(row["state_id"],row["control_code"]) for row in rows]==[
+        ("other","KEEP"),("baseline","NEW-A"),("baseline","NEW-B")]
+    assert analysis.main(["--input",str(path),"--summary",str(tmp_path/"summary.csv"),
+                          "--matrix",str(tmp_path/"matrix.csv")])==0
 
 def test_verify_state_runs_one_privileged_command_and_normalizes_results(monkeypatch):
     state=next(s for s in vm.STATES if s["id"]=="sshmaxauth-pass")

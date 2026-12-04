@@ -70,10 +70,10 @@ STATES = [
 ]
 
 def parse_args(argv=None):
- p=argparse.ArgumentParser(description=__doc__); p.add_argument("--vm",default="ubuntu-fugas"); p.add_argument("--snapshot",default="dia2-base")
+ p=argparse.ArgumentParser(description=__doc__); p.add_argument("--vm",default="ubuntu-fugas"); p.add_argument("--snapshot",default="dia2-rapido")
  p.add_argument("--vboxmanage",default=r"C:\Program Files\Oracle\VirtualBox\VBoxManage.exe"); p.add_argument("--host",default="127.0.0.1"); p.add_argument("--port",type=int,default=2222)
  p.add_argument("--user",default="usuario"); p.add_argument("--fingerprint",required=True); p.add_argument("--reps",type=int,default=3); p.add_argument("--states",nargs="*"); p.add_argument("--dry-run",action="store_true"); p.add_argument("--overwrite",action="store_true")
- p.add_argument("--boot-timeout",type=int,default=300); p.add_argument("--verbose",action="store_true"); p.add_argument("--fail-fast",action="store_true"); return p.parse_args(argv)
+ p.add_argument("--boot-timeout",type=int,default=600); p.add_argument("--verbose",action="store_true"); p.add_argument("--fail-fast",action="store_true"); return p.parse_args(argv)
 
 class PinnedEd25519Policy(PinnedFingerprintPolicy):
  def missing_host_key(self,client,hostname,key):
@@ -104,7 +104,7 @@ def ssh_connect(args,password,*,client_factory=paramiko.SSHClient,clock=time.mon
     transport_logger.setLevel(logging.CRITICAL)
     try:
         while clock()<deadline:
-            now=clock(); remaining=deadline-now
+            probe_started=clock(); now=probe_started; remaining=deadline-now
             try:
                 banner=read_ssh_banner(args.host,args.port,min(5,max(.1,remaining)),socket_connector=socket_connector)
                 if banner is None:
@@ -138,7 +138,10 @@ def ssh_connect(args,password,*,client_factory=paramiko.SSHClient,clock=time.mon
             now=clock()
             while now>=next_progress and next_progress<=deadline:
                 progress(f"esperando SSH, {int(next_progress-started)}/{total} s"); next_progress+=30
-            if now<deadline: sleep(min(5,deadline-now,max(.1,next_progress-now)))
+            if now<deadline:
+                probe_elapsed=max(0,now-probe_started)
+                delay=max(0,5-probe_elapsed)
+                if delay: sleep(min(delay,deadline-now))
         elapsed=max(0,clock()-started)
         raise TimeoutError(f"timeout esperando SSH: esperado {total} s, transcurrido {int(elapsed)} s; causa: {last}")
     finally:
@@ -195,11 +198,42 @@ def write_hashes():
 def completed_pairs(path):
  completed=set()
  if path.exists():
-  with path.open(encoding="utf-8",newline="") as f:
+  with path.open(encoding="utf-8-sig",newline="") as f:
    for row in csv.DictReader(f):
     if row.get("verify_ok")!="verify_failed" and row.get("engine_sudo_status") and row.get("engine_unpriv_status") and row.get("oscap_result"):
      completed.add((row["state_id"],int(row["rep"])))
  return completed
+
+class PairCsvWriter:
+ """Persists each pair idempotently while retaining multiple control rows (baseline)."""
+ def __init__(self,path,fieldnames=COLUMNS):
+  self.path=path; self.fieldnames=fieldnames; self.active=None; self.active_rows=[]
+  if path.exists():
+   with path.open(encoding="utf-8-sig",newline="") as handle: self.rows=list(csv.DictReader(handle))
+  else: self.rows=[]
+  self._persist()
+ def __enter__(self): return self
+ def __exit__(self,*args): self.flush()
+ def _persist(self):
+  with self.path.open("w",encoding="utf-8-sig",newline="") as handle:
+   writer=csv.DictWriter(handle,fieldnames=self.fieldnames); writer.writeheader(); writer.writerows(self.rows)
+ def remove_pairs(self,pairs):
+  pairs=set(pairs)
+  self.rows=[row for row in self.rows if (row.get("state_id"),int(row.get("rep",0))) not in pairs]
+  self._persist()
+ def begin_pair(self,state_id,rep):
+  self.active=(state_id,int(rep)); self.active_rows=[]
+  self.rows=[row for row in self.rows if (row.get("state_id"),int(row.get("rep",0)))!=self.active]
+  self._persist()
+ def writerow(self,row):
+  if self.active is None: raise RuntimeError("Debe iniciarse un par antes de escribir sus filas.")
+  if (row.get("state_id"),int(row.get("rep",0)))!=self.active:
+   raise RuntimeError("La fila no corresponde al par activo.")
+  self.active_rows.append(dict(row))
+  self.rows=[existing for existing in self.rows if (existing.get("state_id"),int(existing.get("rep",0)))!=self.active]
+  self.rows.extend(self.active_rows)
+  self._persist()
+ def flush(self): self._persist()
 
 def _safe_summary(exc,password):
  cause=exc.cause if isinstance(exc,StepFailure) else exc
@@ -229,20 +263,14 @@ def run(args, *, password=None, vbox=subprocess.run, sleep=time.sleep, connector
   return 0
  if password is None: password=os.environ.get("CIS_SSH_PASSWORD") or getpass.getpass("Contraseña SSH: ")
  completed=completed_pairs(DAY2/"corridas.csv")
- DAY2.mkdir(parents=True,exist_ok=True); path=DAY2/"corridas.csv"; fresh=not path.exists() or args.overwrite
- if args.overwrite and path.exists():
-  selected_pairs={(item["id"],rep) for item,rep in plan}
-  with path.open(encoding="utf-8",newline="") as existing: old_rows=list(csv.DictReader(existing))
-  retained=[row for row in old_rows if (row.get("state_id"),int(row.get("rep",0))) not in selected_pairs]
-  with path.open("w",encoding="utf-8",newline="") as existing:
-   old_writer=csv.DictWriter(existing,fieldnames=COLUMNS); old_writer.writeheader(); old_writer.writerows(retained)
-  fresh=False
- with path.open("w" if args.overwrite else "a",encoding="utf-8",newline="") as f:
-  writer=csv.DictWriter(f,fieldnames=COLUMNS)
-  if fresh: writer.writeheader()
+ DAY2.mkdir(parents=True,exist_ok=True); path=DAY2/"corridas.csv"
+ with PairCsvWriter(path) as f:
+  if args.overwrite: f.remove_pairs((item["id"],rep) for item,rep in plan)
+  writer=f
   failures=0
   for s,n in plan:
    if not args.overwrite and (s["id"],n) in completed: continue
+   writer.begin_pair(s["id"],n)
    started=clock(); started_utc=datetime.fromtimestamp(time.time(),timezone.utc).isoformat(); step="restore"; client=None; verify="ok"
    try:
     try: vbox([args.vboxmanage,"controlvm",args.vm,"poweroff"],capture_output=True,text=True,check=False)

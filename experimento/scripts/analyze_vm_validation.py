@@ -50,7 +50,7 @@ def analyze(rows):
 
 def main(argv=None):
  p=argparse.ArgumentParser(); p.add_argument("--input",type=Path,default=SOURCE); p.add_argument("--summary",type=Path,default=SUMMARY); p.add_argument("--matrix",type=Path,default=MATRIX); a=p.parse_args(argv)
- with a.input.open(encoding="utf-8",newline="") as f: rows=list(csv.DictReader(f))
+ with a.input.open(encoding="utf-8-sig",newline="") as f: rows=list(csv.DictReader(f))
  summary,matrix=analyze(rows); a.summary.parent.mkdir(parents=True,exist_ok=True)
  for path,items,fields in ((a.summary,summary,FIELDS),(a.matrix,matrix,("truth_source","evaluator","true_pass","false_pass","true_fail","false_fail"))):
   with path.open("w",encoding="utf-8",newline="") as f: w=csv.DictWriter(f,fieldnames=fields); w.writeheader(); w.writerows(items)

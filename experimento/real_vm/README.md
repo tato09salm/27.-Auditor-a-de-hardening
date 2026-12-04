@@ -9,7 +9,7 @@ Requiere VBoxManage, SSH local reenviado al puerto 2222, OpenSCAP y el datastrea
 ```powershell
 $env:CIS_SSH_PASSWORD="<tu-contraseña>"
 backend\.venv\Scripts\python.exe experimento\scripts\run_vm_validation.py `
-  --vm ubuntu-fugas --snapshot dia2-base `
+  --vm ubuntu-fugas --snapshot dia2-rapido `
   --fingerprint "SHA256:<huella-ED25519-fijada>" --reps 3
 Remove-Item Env:CIS_SSH_PASSWORD
 ```
