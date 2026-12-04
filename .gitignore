@@ -54,3 +54,4 @@ jmeter/reportes/*
 !jmeter/reportes/jdbc2_1000h/
 
 experimento/real_vm/oscap/*.xml
+experimento/real_vm/dia2/oscap_xml/

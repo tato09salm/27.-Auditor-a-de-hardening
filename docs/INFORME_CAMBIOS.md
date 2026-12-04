@@ -2,6 +2,12 @@
 
 Fecha: 2026-12-02
 
+## Tarea H: automatización de validación Día 2
+
+- Se añadió el orquestador reanudable `experimento/scripts/run_vm_validation.py`, escenarios de estado, verificación previa, mediciones sudo/unprivileged y resultados OpenSCAP con hashes; `analyze_vm_validation.py` genera resumen y matriz por fuente. Los XML quedan ignorados por Git.
+- Se documentó ejecución PowerShell y límite de diseño: una VM restaurada desde snapshot y una versión de Ubuntu. No se ejecutó el experimento ni se midió ninguna VM; no se afirman resultados.
+- Se agregaron pruebas unitarias con transporte y VBoxManage simulados. Suite pytest completa: **87 passed, 79 warnings**. El experimento y la VM no se ejecutaron.
+
 ## Tarea actual: arnés, estadística y artículo v3
 
 - **Arnés:** `shim.py` usa `#!/usr/bin/env python3` y se registra ejecutable en Git. `build_dataset.py` comprueba el PATH heredado antes de crear resultados y aborta si encuentra `sshd`, `ufw`, `auditctl` o `rsyslogd` reales. Se añadieron pruebas para PATH contaminado y limpio.

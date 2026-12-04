@@ -1,5 +1,36 @@
 # Ejecución manual en una VM real por SSH
 
+## Validación automatizada Día 2
+
+`run_vm_validation.py` restaura una única VM desde el snapshot indicado, aplica escenarios de la tabla inferior, valida su estado y ejecuta el motor en modos `sudo` y `unprivileged`, además de OpenSCAP. El diseño mide una VM restaurada desde snapshot; no usa hosts independientes y cubre una versión de Ubuntu. No se han registrado resultados en este cambio: el autor ejecuta la automatización.
+
+Requiere VBoxManage, SSH local reenviado al puerto 2222, OpenSCAP y el datastream CIS indicado en el script dentro de la VM. En PowerShell, desde la raíz del repositorio:
+
+```powershell
+$env:CIS_SSH_PASSWORD="<tu-contraseña>"
+backend\.venv\Scripts\python.exe experimento\scripts\run_vm_validation.py `
+  --vm ubuntu-fugas --snapshot dia2-base `
+  --fingerprint "SHA256:<huella-ED25519-fijada>" --reps 3
+Remove-Item Env:CIS_SSH_PASSWORD
+```
+
+La contraseña se obtiene únicamente de `CIS_SSH_PASSWORD` o de `getpass`; no se pasa como argumento. `--dry-run` imprime el orden intercalado sin conectarse ni arrancar nada. `--states sshroot-pass sshroot-fail` filtra estados; `--overwrite` rehace los pares seleccionados y actualiza `corridas.csv`. Sin `--overwrite`, las filas completas se omiten al reanudar. Las corridas, texto de OpenSCAP, XML y hashes quedan bajo `experimento/real_vm/dia2/`; el XML no se versiona. Para generar los resúmenes, ejecute `backend\.venv\Scripts\python.exe experimento\scripts\analyze_vm_validation.py`.
+
+| Estado | Control | Esperado | Verificación |
+|---|---|---|---|
+| sshmaxauth-pass / sshmaxauth-fail | SSH-MAXAUTH | pass / fail | maxauthtries 4 / 1000 |
+| fwdefault-deny / fwdefault-allow | FW-DEFAULT | pass / fail | Default: deny / allow (incoming) |
+| fwenabled-pass / fwenabled-fail | FW-ENABLED | pass / fail | Status: active / inactive |
+| shadow-pass / shadow-fail | SHADOW-PERMS | pass / fail | modo 640 / 644 |
+| sshroot-pass / sshroot-fail | SSH-ROOT | pass / fail | permitrootlogin no / yes |
+| sshempty-pass / sshempty-fail | SSH-EMPTY | pass / fail | permitemptypasswords no / yes |
+| logging-pass / logging-fail | LOGGING | pass / fail | enabled active / disabled inactive |
+| auditd-pass / auditd-fail | AUDITD | pass / fail | enabled active / disabled inactive |
+| aslr-pass / aslr-fail | ASLR | pass / fail | 2 / 0 |
+| baseline | controles mapeados | baseline | sin escenario |
+
+Los cuatro escenarios originales se conservan sin cambios.
+
 Este arnés de investigación ejecuta `run_check` y los evaluadores reales del motor directamente a través de `SSHConnector`. No inicia FastAPI ni PostgreSQL. El autor debe ejecutar el script contra una VM de laboratorio autorizada; durante este trabajo no se contactó ningún host.
 
 ## Alcance y seguridad
